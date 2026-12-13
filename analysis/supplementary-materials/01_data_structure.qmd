@@ -1,0 +1,51 @@
+---
+bibliography: references.bib
+---
+
+# Data structure
+
+Data are computed from data extracted and collected in the case of this work and from previous work on soil information in the Dohuk directorate @bellat_soil_2025 and, @bellat_soil_2026. A complete table of all resources used during the computation, `Data.csv`, is available in the `analysis/data` folder.
+
+## Folders organisation
+
+As our work follows different steps, we divided the data into six folders for each step. While the used data are contained in the `raw_data` folder (input/covariates) for each step, the products are included in the `derived_data` (output). The folder is available at the [FDAT](https://doi.org/10.57754/FDAT.1sjzf-yvj16) deposit. Some of the data are not available online but are available only to the reviewer on personal request (c.f. data table).
+
+## Datable description
+
+We provide here a description of the data table below:
+
+-   `Name`: The name of the file.
+-   `Date`: Date of last modification of the file.
+-   `Type`: Type of data, there are **8** types (**AOI**, **Code**, **Sampling**, **Metrics**, **Results**, **Map**, **Covariate** and **Statistics**)
+-   `Author.s`: Author.s who produced the original file. In the case of modified product (e.g. slope from DEM) the author.s of the modified file are quoted.
+-   `Format`: Format of the file.
+-   `Produced in`: In which part of the process, or on which DOI/link, the data have been produced or accessed.
+-   `Used in`: In which part of the project were the data used? Several uses are possible.
+-   `Localisation`: The folder where the file is located.
+-   `Units`: Unit of the data, if applicable.
+-   `Resolution (m)`: Resolution of the date in meters if it exists (or the map resolution).
+-   `Access`: Three levels of accessibility:
+    -   🟢 `Fully-accessible` Freely accessible on the deposit.
+    -   🟠 `Acessible` Freely accessible but need to be download *via* a link (provided in supplementary material) or the `API.R` code file.
+    -   🔴 `Restricted` Only for the reviewers can access this data.
+-   `Copyright`: The copyright that rules the data.
+-   `Description`: A short description of the data.
+
+```{r, echo = FALSE, include = FALSE}
+library(readr)
+Data <- read_delim("/home/mathias/Bureau/JAMT/Soil-Quality-APM/analysis/data/Data.csv", 
+    delim = ",", escape_double = FALSE, trim_ws = TRUE)
+```
+
+```{r, echo = FALSE}
+library(DT)
+library(dplyr)
+Data$Access <- dplyr::case_when(
+  Data$Access == "Fully-accessible" ~ "🟢 Fully-accessible",
+  Data$Access == "Accessible" ~ "🟠 Accessible",
+  Data$Access == "Restricted" ~ "🔴 Restricted",
+  TRUE ~ Data$Access
+)
+datatable(Data, options = list(scrollX = TRUE, autoWidth = TRUE, pageLength = 10), class = 'compact',
+  width = '100%')
+```

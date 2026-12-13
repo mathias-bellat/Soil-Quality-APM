@@ -1,0 +1,33 @@
+project:
+  type: book
+  output-dir: docs
+
+book:
+  title: "Supplementary-material"
+  author: "Mathias Bellat"
+  date: "10/12/2026"
+  chapters:
+    - index.qmd
+    - 01_data_structure.qmd
+    - 02_data_process.qmd
+    - 03_Iprod.qmd
+    - 04_SQI.qmd
+    - 05_Palaeosol.qmd
+    - 06_Oak.qmd
+    - 07_APM.qmd
+    - 08_Stats.qmd
+    - 09_SHAP.qmd
+    - references.qmd
+
+bibliography: references.bib
+
+format:
+  html:
+    self-contained: false
+    theme:
+      - cosmo
+      - brand
+#  pdf:
+#    documentclass: scrreprt
+
+editor: source

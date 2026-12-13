@@ -1,0 +1,9 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+.qmd
+analysis/data/raw_data/
+analysis/data/derived_data/
+analysis/data/figures
+analysis/data/supplementary-materials

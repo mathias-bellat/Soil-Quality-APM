@@ -1,0 +1,880 @@
+--progress is a global compose flag, better use `docker compose --progress xx build ...
+ Image soil-quality-apm:latest Building 
+ Image soil-quality-apm:latest Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.14kB done
+#1 DONE 0.0s
+
+#2 [rstudio internal] load build definition from Dockerfile
+#2 transferring dockerfile: 3.72kB done
+#2 DONE 0.0s
+
+#3 [jupyter internal] load metadata for docker.io/rocker/rstudio:4.6.2
+#3 DONE 0.2s
+
+#4 [jupyter internal] load .dockerignore
+#4 transferring context: 233B done
+#4 DONE 0.0s
+
+#5 [jupyter stage-0  1/15] FROM docker.io/rocker/rstudio:4.6.2@sha256:ab667f419a10edc60f95da38149644d6f9eea266216b51dcce1d4df9e36dfcd6
+#5 resolve docker.io/rocker/rstudio:4.6.2@sha256:ab667f419a10edc60f95da38149644d6f9eea266216b51dcce1d4df9e36dfcd6 0.0s done
+#5 DONE 0.0s
+
+#6 [rstudio internal] load build context
+#6 transferring context: 213.94kB 0.1s done
+#6 transferring context: 213.94kB 0.1s done
+#6 DONE 0.1s
+
+#7 [rstudio stage-0  2/15] RUN apt-get update && apt-get install -y --no-install-recommends     build-essential     python3-dev     curl     libcurl4-openssl-dev     libssl-dev     libxml2-dev     libuv1-dev     libgdal-dev     gdal-bin     libgeos-dev     libudunits2-dev     libabsl-dev     libfontconfig1-dev     libfreetype6-dev     libharfbuzz-dev     libfribidi-dev     libpng-dev     libnetcdf-dev     libglpk-dev     libx11-dev     tcl-dev     tk-dev     default-jdk     pandoc     git     cmake     wget     unzip     python3     python3-pip     python3-venv     && R CMD javareconf     && rm -rf /var/lib/apt/lists/*
+#7 CACHED
+
+#8 [rstudio stage-0  5/15] RUN pip install --no-cache-dir --upgrade pip setuptools wheel     && pip install --no-cache-dir -r /tmp/requirements_python.txt
+#8 CACHED
+
+#9 [rstudio stage-0  7/15] RUN R -e "install.packages(c('IRkernel', 'renv'), repos='https://cloud.r-project.org')"     && R -e "IRkernel::installspec(user = FALSE)"
+#9 CACHED
+
+#10 [rstudio stage-0  3/15] RUN python3 -m venv /opt/venv
+#10 CACHED
+
+#11 [rstudio stage-0  6/15] RUN pip install --no-cache-dir jupyterlab
+#11 CACHED
+
+#12 [rstudio stage-0  4/15] COPY requirements_python.txt /tmp/requirements_python.txt
+#12 CACHED
+
+#13 [rstudio stage-0  8/15] WORKDIR /home/rstudio/project
+#13 CACHED
+
+#14 [rstudio stage-0  9/15] COPY renv.lock renv.lock
+#14 CACHED
+
+#15 [rstudio stage-0 10/15] COPY renv/ renv/
+#15 CACHED
+
+#16 [rstudio stage-0 11/15] RUN --mount=type=cache,target=/renv-cache     for attempt in 1 2 3; do       R -e "options(timeout = 600); renv::restore()" && exit 0 ;       echo "renv::restore() failed (attempt $attempt of 3), retrying..." ;     done ;     exit 1
+#16 0.329 
+#16 0.329 R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+#16 0.329 Copyright (C) 2026 The R Foundation for Statistical Computing
+#16 0.329 Platform: x86_64-pc-linux-gnu
+#16 0.329 
+#16 0.329 R is free software and comes with ABSOLUTELY NO WARRANTY.
+#16 0.329 You are welcome to redistribute it under certain conditions.
+#16 0.329 Type 'license()' or 'licence()' for distribution details.
+#16 0.329 
+#16 0.329   Natural language support but running in an English locale
+#16 0.329 
+#16 0.329 R is a collaborative project with many contributors.
+#16 0.329 Type 'contributors()' for more information and
+#16 0.329 'citation()' on how to cite R or R packages in publications.
+#16 0.329 
+#16 0.329 Type 'demo()' for some demos, 'help()' for on-line help, or
+#16 0.329 'help.start()' for an HTML browser interface to help.
+#16 0.329 Type 'q()' to quit R.
+#16 0.329 
+#16 0.438 > options(timeout = 600); renv::restore()
+#16 1.503 The following package(s) will be updated:
+#16 1.503 
+#16 1.503 # CRAN -----------------------------------------------------------------------
+#16 1.503 - renv                [1.3.1 -> 1.2.4]
+#16 1.503 - vctrs               [0.7.4 -> 0.7.3]
+#16 1.503 - abind               [* -> 1.4-8]
+#16 1.503 - aweSOM              [* -> 1.3]
+#16 1.503 - backports           [* -> 1.5.1]
+#16 1.503 - bestNormalize       [* -> 1.9.2]
+#16 1.503 - bit                 [* -> 4.6.0]
+#16 1.503 - bit64               [* -> 4.8.6]
+#16 1.503 - bitops              [* -> 1.1-0]
+#16 1.503 - broom               [* -> 1.0.13]
+#16 1.503 - bslib               [* -> 0.12.0]
+#16 1.503 - butcher             [* -> 0.4.0]
+#16 1.503 - cachem              [* -> 1.1.0]
+#16 1.503 - car                 [* -> 3.1-5]
+#16 1.503 - carData             [* -> 3.0-6]
+#16 1.503 - caret               [* -> 7.1-0]
+#16 1.503 - caTools             [* -> 1.18.4]
+#16 1.503 - cellranger          [* -> 1.1.0]
+#16 1.503 - checkmate           [* -> 2.3.4]
+#16 1.503 - clhs                [* -> 0.9.2]
+#16 1.503 - clipr               [* -> 0.8.1]
+#16 1.503 - colorspace          [* -> 2.1-4]
+#16 1.503 - commonmark          [* -> 2.0.0]
+#16 1.503 - corrplot            [* -> 0.95]
+#16 1.503 - cpp11               [* -> 0.5.5]
+#16 1.503 - crosstalk           [* -> 1.2.2]
+#16 1.503 - curl                [* -> 8.2.0]
+#16 1.503 - data.table          [* -> 1.18.6.1]
+#16 1.503 - Deriv               [* -> 4.3.6]
+#16 1.503 - diagram             [* -> 1.6.5]
+#16 1.503 - dismo               [* -> 1.3-16]
+#16 1.503 - doBy                [* -> 4.7.2]
+#16 1.503 - doParallel          [* -> 1.0.17]
+#16 1.503 - doRNG               [* -> 1.8.6.3]
+#16 1.503 - dotCall64           [* -> 1.2]
+#16 1.503 - dplyr               [* -> 1.2.1]
+#16 1.503 - DT                  [* -> 0.34.0]
+#16 1.503 - e1071               [* -> 1.7-17]
+#16 1.503 - farver              [* -> 2.1.2]
+#16 1.503 - fields              [* -> 18.0]
+#16 1.503 - filelock            [* -> 1.0.3]
+#16 1.503 - FNN                 [* -> 1.1.4.1]
+#16 1.503 - fontawesome         [* -> 0.5.3]
+#16 1.503 - forcats             [* -> 1.0.1]
+#16 1.503 - foreach             [* -> 1.5.2]
+#16 1.503 - forecast            [* -> 9.0.2]
+#16 1.503 - Formula             [* -> 1.2-6]
+#16 1.503 - fpCompare           [* -> 0.2.6]
+#16 1.503 - fracdiff            [* -> 1.5-4]
+#16 1.503 - fs                  [* -> 2.1.0]
+#16 1.503 - future              [* -> 1.82.0]
+#16 1.503 - future.apply        [* -> 1.21.0]
+#16 1.503 - gargle              [* -> 1.7.0]
+#16 1.503 - gbm                 [* -> 2.3.1]
+#16 1.503 - generics            [* -> 0.1.4]
+#16 1.503 - GGally              [* -> 2.5.0]
+#16 1.503 - ggplot2             [* -> 4.0.4]
+#16 1.503 - ggpubr              [* -> 1.0.0]
+#16 1.503 - ggrepel             [* -> 0.9.8]
+#16 1.503 - ggsci               [* -> 5.2.0]
+#16 1.503 - ggsignif            [* -> 0.6.4]
+#16 1.503 - ggstats             [* -> 0.14.0]
+#16 1.503 - glmnet              [* -> 5.2]
+#16 1.503 - globals             [* -> 0.20.0]
+#16 1.503 - googledrive         [* -> 2.2.0]
+#16 1.503 - gower               [* -> 1.0.2]
+#16 1.503 - GPArotation         [* -> 2026.8-2]
+#16 1.503 - gplots              [* -> 3.3.0]
+#16 1.503 - gridExtra           [* -> 2.3.1]
+#16 1.503 - gridSVG             [* -> 1.7-7]
+#16 1.503 - gtable              [* -> 0.3.6]
+#16 1.503 - hardhat             [* -> 1.4.4]
+#16 1.503 - haven               [* -> 2.5.5]
+#16 1.503 - here                [* -> 1.0.2]
+#16 1.503 - highr               [* -> 0.12]
+#16 1.503 - hms                 [* -> 1.1.4]
+#16 1.503 - htmlwidgets         [* -> 1.6.4]
+#16 1.503 - httr                [* -> 1.4.9]
+#16 1.503 - intervals           [* -> 0.15.5]
+#16 1.503 - ipred               [* -> 0.9-16]
+#16 1.503 - isoband             [* -> 0.3.0]
+#16 1.503 - iterators           [* -> 1.0.14]
+#16 1.503 - jquerylib           [* -> 0.1.4]
+#16 1.503 - kableExtra          [* -> 1.4.1]
+#16 1.503 - kernlab             [* -> 0.9-33]
+#16 1.503 - knitr               [* -> 1.52]
+#16 1.503 - kohonen             [* -> 3.0.13]
+#16 1.503 - labeling            [* -> 0.4.3]
+#16 1.503 - LambertW            [* -> 0.6.9-2]
+#16 1.503 - lamW                [* -> 2.2.7]
+#16 1.503 - later               [* -> 1.4.8]
+#16 1.503 - lava                [* -> 1.11]
+#16 1.503 - lazyeval            [* -> 0.2.3]
+#16 1.503 - listenv             [* -> 1.1.0]
+#16 1.503 - lme4                [* -> 2.1-0]
+#16 1.503 - lmtest              [* -> 0.9-40]
+#16 1.503 - lobstr              [* -> 1.2.2]
+#16 1.503 - magrittr            [* -> 2.0.5]
+#16 1.503 - maps                [* -> 3.4.4]
+#16 1.503 - MatrixModels        [* -> 0.5-4]
+#16 1.503 - maxnet              [* -> 0.1.4]
+#16 1.503 - memoise             [* -> 2.0.1]
+#16 1.503 - mime                [* -> 0.13]
+#16 1.503 - minqa               [* -> 1.2.8]
+#16 1.503 - minty               [* -> 0.0.6]
+#16 1.503 - MLmetrics           [* -> 1.1.3]
+#16 1.503 - mnormt              [* -> 2.1.2]
+#16 1.503 - modelr              [* -> 0.1.11]
+#16 1.503 - ncdf4               [* -> 1.24]
+#16 1.503 - nloptr              [* -> 2.2.1]
+#16 1.503 - nortest             [* -> 1.0-4]
+#16 1.503 - numDeriv            [* -> 2016.8-1.1]
+#16 1.503 - openssl             [* -> 2.6.0]
+#16 1.503 - otel                [* -> 0.3.0]
+#16 1.503 - pacman              [* -> 0.5.1]
+#16 1.503 - parallelly          [* -> 1.50.0]
+#16 1.503 - patchwork           [* -> 1.3.2]
+#16 1.503 - pbkrtest            [* -> 0.5.5]
+#16 1.503 - pkgconfig           [* -> 2.0.3]
+#16 1.503 - plotROC             [* -> 2.3.3]
+#16 1.503 - png                 [* -> 0.1-9]
+#16 1.503 - polynom             [* -> 1.4-1]
+#16 1.503 - prettyunits         [* -> 1.2.0]
+#16 1.503 - pROC                [* -> 1.19.1]
+#16 1.503 - prodlim             [* -> 2026.03.11]
+#16 1.503 - progress            [* -> 1.2.3]
+#16 1.503 - progressr           [* -> 1.1.0]
+#16 1.503 - promises            [* -> 1.5.0]
+#16 1.503 - proxy               [* -> 0.4-29]
+#16 1.503 - psych               [* -> 2.6.9]
+#16 1.503 - quantreg            [* -> 6.1]
+#16 1.503 - R6                  [* -> 2.6.1]
+#16 1.503 - randomForest        [* -> 4.7-1.2]
+#16 1.503 - ranger              [* -> 0.18.0]
+#16 1.503 - rappdirs            [* -> 0.3.4]
+#16 1.503 - raster              [* -> 3.6-32]
+#16 1.503 - rbibutils           [* -> 2.4.1]
+#16 1.503 - rclipboard          [* -> 0.2.1]
+#16 1.503 - RColorBrewer        [* -> 1.1-3]
+#16 1.503 - Rcpp                [* -> 1.1.2]
+#16 1.503 - RcppArmadillo       [* -> 15.8.0-1]
+#16 1.503 - RcppEigen           [* -> 0.3.4.0.2]
+#16 1.503 - RcppParallel        [* -> 6.2.1]
+#16 1.503 - RcppTOML            [* -> 0.2.3]
+#16 1.503 - Rdpack              [* -> 2.6.6]
+#16 1.503 - readODS             [* -> 2.3.6]
+#16 1.503 - readr               [* -> 2.2.0]
+#16 1.503 - readxl              [* -> 1.6.0]
+#16 1.503 - recipes             [* -> 1.4.0]
+#16 1.503 - reformulas          [* -> 0.4.4]
+#16 1.503 - rematch             [* -> 2.0.0]
+#16 1.503 - remotes             [* -> 2.5.0]
+#16 1.503 - reproducible        [* -> 3.2.1]
+#16 1.503 - reticulate          [* -> 1.47.0]
+#16 1.503 - rJava               [* -> 1.0-18]
+#16 1.503 - rmarkdown           [* -> 2.32]
+#16 1.503 - rngtools            [* -> 1.5.2]
+#16 1.503 - rprojroot           [* -> 2.1.1]
+#16 1.503 - rstatix             [* -> 1.1.0]
+#16 1.503 - rstudioapi          [* -> 0.19.0]
+#16 1.503 - s2                  [* -> 1.1.13]
+#16 1.503 - S7                  [* -> 1.0.0]
+#16 1.503 - sass                [* -> 0.5.0]
+#16 1.503 - scales              [* -> 1.4.0]
+#16 1.503 - SDMtune             [* -> 1.3.3]
+#16 1.503 - sf                  [* -> 1.1-3]
+#16 1.503 - shape               [* -> 1.4.6.1]
+#16 1.503 - shiny               [* -> 1.15.0]
+#16 1.503 - soiltexture         [* -> 1.5.3]
+#16 1.503 - sourcetools         [* -> 0.1.7-2]
+#16 1.503 - sp                  [* -> 2.2-4]
+#16 1.503 - spacetime           [* -> 1.3-4]
+#16 1.503 - SpaDES.tools        [* -> 2.2.0]
+#16 1.503 - spam                [* -> 2.11-4]
+#16 1.503 - SparseM             [* -> 1.84-2]
+#16 1.503 - sparsevctrs         [* -> 0.4.0]
+#16 1.503 - stars               [* -> 0.7-3]
+#16 1.503 - stringi             [* -> 1.8.9]
+#16 1.503 - stringr             [* -> 1.6.0]
+#16 1.503 - svglite             [* -> 2.2.2]
+#16 1.503 - systemfonts         [* -> 1.3.4]
+#16 1.503 - terra               [* -> 1.9-60]
+#16 1.503 - textshaping         [* -> 1.1.0]
+#16 1.503 - tibble              [* -> 3.3.1]
+#16 1.503 - tidyselect          [* -> 1.2.1]
+#16 1.503 - tinytex             [* -> 0.62]
+#16 1.503 - tzdb                [* -> 0.5.0]
+#16 1.503 - urca                [* -> 1.3-4]
+#16 1.503 - usdm                [* -> 2.1-7]
+#16 1.503 - viridis             [* -> 0.6.5]
+#16 1.503 - viridisLite         [* -> 0.4.3]
+#16 1.503 - vroom               [* -> 1.7.1]
+#16 1.503 - watcher             [* -> 0.2.2]
+#16 1.503 - whisker             [* -> 0.4.1]
+#16 1.503 - withr               [* -> 3.0.3]
+#16 1.503 - xfun                [* -> 0.62]
+#16 1.503 - XML                 [* -> 3.99-0.25]
+#16 1.503 - xml2                [* -> 1.6.0]
+#16 1.503 - xtable              [* -> 1.8-8]
+#16 1.503 - xts                 [* -> 0.14.3]
+#16 1.503 - yaml                [* -> 2.3.12]
+#16 1.503 - yardstick           [* -> 1.5.0]
+#16 1.503 - zip                 [* -> 3.0.2]
+#16 1.503 - zoo                 [* -> 1.9-1]
+#16 1.503 
+#16 1.503 # RSPM -----------------------------------------------------------------------
+#16 1.503 - askpass             [* -> 1.2.1]
+#16 1.503 - brew                [* -> 1.0-10]
+#16 1.503 - classInt            [* -> 0.4-11]
+#16 1.503 - clock               [* -> 0.7.4]
+#16 1.503 - cowplot             [* -> 1.2.0]
+#16 1.503 - DBI                 [* -> 1.3.0]
+#16 1.503 - deldir              [* -> 2.0-4]
+#16 1.503 - exactextractr       [* -> 0.10.1]
+#16 1.503 - geodata             [* -> 0.6-9]
+#16 1.503 - geojsonsf           [* -> 2.0.5]
+#16 1.503 - geometries          [* -> 0.2.5]
+#16 1.503 - gstat               [* -> 2.1-6]
+#16 1.503 - gtools              [* -> 3.9.5]
+#16 1.503 - hexbin              [* -> 1.28.6]
+#16 1.503 - httpuv              [* -> 1.6.17]
+#16 1.503 - interp              [* -> 1.1-6]
+#16 1.503 - jpeg                [* -> 0.1-11]
+#16 1.503 - jsonify             [* -> 1.2.3]
+#16 1.503 - latticeExtra        [* -> 0.6-31]
+#16 1.503 - leafem              [* -> 0.2.5]
+#16 1.503 - leaflet             [* -> 2.2.3]
+#16 1.503 - leaflet.providers   [* -> 3.0.0]
+#16 1.503 - leafpop             [* -> 0.1.0]
+#16 1.503 - lubridate           [* -> 1.9.5]
+#16 1.503 - mapview             [* -> 2.11.4]
+#16 1.503 - pastclim            [* -> 2.2.0]
+#16 1.503 - plyr                [* -> 1.8.9]
+#16 1.503 - purrr               [* -> 1.2.2]
+#16 1.503 - rapidjsonr          [* -> 1.2.1]
+#16 1.503 - rasterVis           [* -> 0.51.7]
+#16 1.503 - reshape2            [* -> 1.4.5]
+#16 1.503 - ROCR                [* -> 1.0-12]
+#16 1.503 - satellite           [* -> 1.0.6]
+#16 1.503 - servr               [* -> 0.33]
+#16 1.503 - sfheaders           [* -> 0.4.5]
+#16 1.503 - sftime              [* -> 0.3.2]
+#16 1.503 - SQUAREM             [* -> 2026.1]
+#16 1.503 - sys                 [* -> 3.4.3]
+#16 1.503 - tidyr               [* -> 1.3.2]
+#16 1.503 - timechange          [* -> 0.4.0]
+#16 1.503 - timeDate            [* -> 4052.112]
+#16 1.503 - units               [* -> 1.0-1]
+#16 1.503 - wk                  [* -> 0.9.5]
+#16 1.503 - zeallot             [* -> 0.2.0]
+#16 1.503 
+#16 1.787 - Querying repositories for available source packages ... Done!
+#16 8.599 # Downloading packages -------------------------------------------------------
+#16 9.669 [?25l  (0/248) Downloading: diagram, vroom, lamW, progress, ...                                                                                                      [32m✔[0m progress 1.2.3                           [92 kB in 0.7s]
+#16 10.60   (1/248) Downloading: diagram, vroom, lamW, pacman, ...                                                                                                        [32m✔[0m png 0.1-9                                [43 kB in 0.7s]
+#16 10.61   (2/248) Downloading: diagram, vroom, lamW, pacman, ...                                                                                                        [32m✔[0m pacman 0.5.1                             [390 kB in 0.74s]
+#16 10.65   (3/248) Downloading: diagram, vroom, lamW, DT, ...                                                                                                            [32m✔[0m proxy 0.4-29                             [175 kB in 0.77s]
+#16 10.68   (4/248) Downloading: diagram, vroom, lamW, DT, ...                                                                                                            [32m✔[0m vctrs 0.7.3                              [1.9 MB in 0.79s]
+#16 10.70   (5/248) Downloading: diagram, vroom, lamW, DT, ...                                                                                                            [32m✔[0m shape 1.4.6.1                            [752 kB in 0.82s]
+#16 10.73   (6/248) Downloading: diagram, vroom, lamW, DT, ...                                                                                                            [32m✔[0m ggrepel 0.9.8                            [373 kB in 0.84s]
+#16 10.75   (7/248) Downloading: diagram, vroom, lamW, DT, ...                                                                                                            [32m✔[0m reshape2 1.4.5                           [128 kB in 0.89s]
+#16 10.80   (8/248) Downloading: diagram, vroom, lamW, DT, ...                                                                                                            [32m✔[0m deldir 2.0-4                             [282 kB in 0.91s]
+#16 10.82   (9/248) Downloading: diagram, vroom, lamW, DT, ...                                                                                                            [32m✔[0m parallelly 1.50.0                        [692 kB in 0.92s]
+#16 10.83   (10/248) Downloading: diagram, vroom, lamW, DT, ...                                                                                                           [32m✔[0m DT 0.34.0                                [1.8 MB in 0.93s]
+#16 10.84   (11/248) Downloading: diagram, vroom, lamW, corrplot, ...                                                                                                     [32m✔[0m RcppArmadillo 15.8.0-1                   [1.1 MB in 0.25s]
+#16 10.86   (12/248) Downloading: diagram, vroom, lamW, corrplot, ...                                                                                                     [32m✔[0m lamW 2.2.7                               [54 kB in 0.95s]
+#16 10.86   (13/248) Downloading: diagram, vroom, corrplot, renv, ...                                                                                                     [32m✔[0m SQUAREM 2026.1                           [180 kB in 0.22s]
+#16 10.86   (14/248) Downloading: diagram, vroom, corrplot, renv, ...                                                                                                     [32m✔[0m withr 3.0.3                              [229 kB in 0.27s]
+#16 10.96   (15/248) Downloading: diagram, vroom, corrplot, renv, ...                                                                                                     [32m✔[0m foreach 1.5.2                            [144 kB in 0.24s]
+#16 10.98   (16/248) Downloading: diagram, vroom, corrplot, renv, ...                                                                                                     [32m✔[0m httpuv 1.6.17                            [692 kB in 0.29s]
+#16 11.00   (17/248) Downloading: diagram, vroom, corrplot, renv, ...                                                                                                     [32m✔[0m rematch 2.0.0                            [19 kB in 0.25s]
+#16 11.00   (18/248) Downloading: diagram, vroom, corrplot, renv, ...                                                                                                     [32m✔[0m diagram 1.6.5                            [684 kB in 1.1s]
+#16 11.00   (19/248) Downloading: vroom, corrplot, renv, gstat, ...                                                                                                       [32m✔[0m gstat 2.1-6                              [2.3 MB in 0.42s]
+#16 11.02   (20/248) Downloading: vroom, corrplot, renv, xfun, ...                                                                                                        [32m✔[0m xfun 0.62                                [690 kB in 0.24s]
+#16 11.05   (21/248) Downloading: vroom, corrplot, renv, psych, ...                                                                                                       [32m✔[0m corrplot 0.95                            [3.8 MB in 1.1s]
+#16 11.06   (22/248) Downloading: vroom, renv, psych, ggpubr, ...                                                                                                         [32m✔[0m doRNG 1.8.6.3                            [46 kB in 0.29s]
+#16 11.13   (23/248) Downloading: vroom, renv, psych, ggpubr, ...                                                                                                         [32m✔[0m commonmark 2.0.0                         [153 kB in 0.27s]
+#16 11.13   (24/248) Downloading: vroom, renv, psych, ggpubr, ...                                                                                                         [32m✔[0m memoise 2.0.1                            [53 kB in 0.28s]
+#16 11.14   (25/248) Downloading: vroom, renv, psych, ggpubr, ...                                                                                                         [32m✔[0m vroom 1.7.1                              [1.0 MB in 1.2s]
+#16 11.14   (26/248) Downloading: renv, psych, ggpubr, s2, ...                                                                                                            [32m✔[0m renv 1.2.4                               [2.6 MB in 1.4s]
+#16 11.27   (27/248) Downloading: psych, ggpubr, s2, hexbin, ...                                                                                                          [32m✔[0m intervals 0.15.5                         [610 kB in 0.32s]
+#16 11.30   (28/248) Downloading: psych, ggpubr, s2, hexbin, ...                                                                                                          [32m✔[0m MatrixModels 0.5-4                       [410 kB in 0.34s]
+#16 11.34   (29/248) Downloading: psych, ggpubr, s2, hexbin, ...                                                                                                          [32m✔[0m Formula 1.2-6                            [82 kB in 0.28s]
+#16 11.34   (30/248) Downloading: psych, ggpubr, s2, hexbin, ...                                                                                                          [32m✔[0m gtools 3.9.5                             [365 kB in 0.31s]
+#16 11.36   (31/248) Downloading: psych, ggpubr, s2, hexbin, ...                                                                                                          [32m✔[0m sys 3.4.3                                [42 kB in 0.27s]
+#16 11.40   (32/248) Downloading: psych, ggpubr, s2, hexbin, ...                                                                                                          [32m✔[0m ggpubr 1.0.0                             [2.3 MB in 0.58s]
+#16 11.42   (33/248) Downloading: psych, s2, hexbin, ggsci, ...                                                                                                           [32m✔[0m zoo 1.9-1                                [1.0 MB in 0.4s]
+#16 11.42   (34/248) Downloading: psych, s2, hexbin, ggsci, ...                                                                                                           [32m✔[0m hexbin 1.28.6                            [1.6 MB in 0.47s]
+#16 11.42   (35/248) Downloading: psych, s2, ggsci, systemfonts, ...                                                                                                      [32m✔[0m prettyunits 1.2.0                        [158 kB in 0.28s]
+#16 11.42   (36/248) Downloading: psych, s2, ggsci, systemfonts, ...                                                                                                      [32m✔[0m s2 1.1.13                                [2.3 MB in 0.59s]
+#16 11.45   (37/248) Downloading: psych, ggsci, systemfonts, GGally, ...                                                                                                  [32m✔[0m systemfonts 1.3.4                        [831 kB in 0.46s]
+#16 11.46   (38/248) Downloading: psych, ggsci, GGally, promises, ...                                                                                                     [32m✔[0m psych 2.6.9                              [3.7 MB in 0.66s]
+#16 11.48   (39/248) Downloading: ggsci, GGally, promises, otel, ...                                                                                                      [32m✔[0m promises 1.5.0                           [1.7 MB in 0.38s]
+#16 11.52   (40/248) Downloading: ggsci, GGally, otel, httr, ...                                                                                                          [32m✔[0m otel 0.3.0                               [302 kB in 0.24s]
+#16 11.52   (41/248) Downloading: ggsci, GGally, httr, rstatix, ...                                                                                                       [32m✔[0m httr 1.4.9                               [483 kB in 0.22s]
+#16 11.52   (42/248) Downloading: ggsci, GGally, rstatix, globals, ...                                                                                                    [32m✔[0m ggsci 5.2.0                              [2.4 MB in 0.52s]
+#16 11.53   (43/248) Downloading: GGally, rstatix, globals, rstudioapi, ...                                                                                               [32m✔[0m GGally 2.5.0                             [2.1 MB in 0.39s]
+#16 11.53   (44/248) Downloading: rstatix, globals, rstudioapi, dismo, ...                                                                                                [32m✔[0m globals 0.20.0                           [177 kB in 0.19s]
+#16 11.53   (45/248) Downloading: rstatix, rstudioapi, dismo, units, ...                                                                                                  [32m✔[0m rstatix 1.1.0                            [1.1 MB in 0.2s]
+#16 11.54   (46/248) Downloading: rstudioapi, dismo, units, generics, ...                                                                                                 [32m✔[0m rstudioapi 0.19.0                        [360 kB in 0.18s]
+#16 11.55   (47/248) Downloading: dismo, units, generics, SDMtune, ...                                                                                                    [32m✔[0m units 1.0-1                              [498 kB in 0.22s]
+#16 11.64   (48/248) Downloading: dismo, generics, SDMtune, stars, ...                                                                                                    [32m✔[0m dismo 1.3-16                             [5.2 MB in 0.25s]
+#16 11.65   (49/248) Downloading: generics, SDMtune, stars, curl, ...                                                                                                     [32m✔[0m generics 0.1.4                           [83 kB in 0.23s]
+#16 11.65   (50/248) Downloading: SDMtune, stars, curl, fields, ...                                                                                                       [32m✔[0m curl 8.2.0                               [800 kB in 0.28s]
+#16 11.73   (51/248) Downloading: SDMtune, stars, fields, ncdf4, ...                                                                                                      [32m✔[0m ncdf4 1.24                               [283 kB in 0.28s]
+#16 11.76   (52/248) Downloading: SDMtune, stars, fields, spacetime, ...                                                                                                  [32m✔[0m randomForest 4.7-1.2                     [222 kB in 0.28s]
+#16 11.80   (53/248) Downloading: SDMtune, stars, fields, spacetime, ...                                                                                                  [32m✔[0m stringr 1.6.0                            [343 kB in 0.33s]
+#16 11.88   (54/248) Downloading: SDMtune, stars, fields, spacetime, ...                                                                                                  [32m✔[0m leafem 0.2.5                             [1.1 MB in 0.41s]
+#16 11.93   (55/248) Downloading: SDMtune, stars, fields, spacetime, ...                                                                                                  [32m✔[0m doParallel 1.0.17                        [190 kB in 0.3s]
+#16 11.94   (56/248) Downloading: SDMtune, stars, fields, spacetime, ...                                                                                                  [32m✔[0m hms 1.1.4                                [106 kB in 0.29s]
+#16 11.94   (57/248) Downloading: SDMtune, stars, fields, spacetime, ...                                                                                                  [32m✔[0m fracdiff 1.5-4                           [102 kB in 0.29s]
+#16 11.94   (58/248) Downloading: SDMtune, stars, fields, spacetime, ...                                                                                                  [32m✔[0m xtable 1.8-8                             [759 kB in 0.42s]
+#16 11.96   (59/248) Downloading: SDMtune, stars, fields, spacetime, ...                                                                                                  [32m✔[0m leafpop 0.1.0                            [1.9 MB in 0.47s]
+#16 11.99   (60/248) Downloading: SDMtune, stars, fields, spacetime, ...                                                                                                  [32m✔[0m stars 0.7-3                              [4.6 MB in 0.57s]
+#16 11.99   (61/248) Downloading: SDMtune, fields, spacetime, SpaDES.tools, ...                                                                                           [32m✔[0m SpaDES.tools 2.2.0                       [1.5 MB in 0.47s]
+#16 12.00   (62/248) Downloading: SDMtune, fields, spacetime, RcppEigen, ...                                                                                              [32m✔[0m RcppEigen 0.3.4.0.2                      [1.8 MB in 0.53s]
+#16 12.05   (63/248) Downloading: SDMtune, fields, spacetime, glmnet, ...                                                                                                 [32m✔[0m rapidjsonr 1.2.1                         [154 kB in 0.29s]
+#16 12.05   (64/248) Downloading: SDMtune, fields, spacetime, glmnet, ...                                                                                                 [32m✔[0m SDMtune 1.3.3                            [5.5 MB in 0.68s]
+#16 12.10   (65/248) Downloading: fields, spacetime, glmnet, colorspace, ...                                                                                              [32m✔[0m fields 18.0                              [4.8 MB in 0.67s]
+#16 12.13   (66/248) Downloading: spacetime, glmnet, colorspace, filelock, ...                                                                                            [32m✔[0m spacetime 1.3-4                          [2.8 MB in 0.62s]
+#16 12.14   (67/248) Downloading: glmnet, colorspace, filelock, polynom, ...                                                                                              [32m✔[0m filelock 1.0.3                           [30 kB in 0.29s]
+#16 12.17   (68/248) Downloading: glmnet, colorspace, polynom, urca, ...                                                                                                  [32m✔[0m colorspace 2.1-4                         [2.6 MB in 0.37s]
+#16 12.18   (69/248) Downloading: glmnet, polynom, urca, ROCR, ...                                                                                                        [32m✔[0m polynom 1.4-1                            [408 kB in 0.26s]
+#16 12.19   (70/248) Downloading: glmnet, urca, ROCR, isoband, ...                                                                                                        [32m✔[0m glmnet 5.2                               [2.5 MB in 0.5s]
+#16 12.23   (71/248) Downloading: urca, ROCR, isoband, reticulate, ...                                                                                                    [32m✔[0m urca 1.3-4                               [1.1 MB in 0.29s]
+#16 12.23   (72/248) Downloading: ROCR, isoband, reticulate, readxl, ...                                                                                                  [32m✔[0m ROCR 1.0-12                              [476 kB in 0.34s]
+#16 12.28   (73/248) Downloading: isoband, reticulate, readxl, magrittr, ...                                                                                              [32m✔[0m magrittr 2.0.5                           [226 kB in 0.3s]
+#16 12.30   (74/248) Downloading: isoband, reticulate, readxl, lmtest, ...                                                                                                [32m✔[0m lmtest 0.9-40                            [406 kB in 0.3s]
+#16 12.30   (75/248) Downloading: isoband, reticulate, readxl, readr, ...                                                                                                 [32m✔[0m readxl 1.6.0                             [916 kB in 0.32s]
+#16 12.31   (76/248) Downloading: isoband, reticulate, readr, later, ...                                                                                                  [32m✔[0m isoband 0.3.0                            [1.7 MB in 0.37s]
+#16 12.31   (77/248) Downloading: reticulate, readr, later, viridis, ...                                                                                                  [32m✔[0m reticulate 1.47.0                        [2.0 MB in 0.38s]
+#16 12.34   (78/248) Downloading: readr, later, viridis, aweSOM, ...                                                                                                      [32m✔[0m later 1.4.8                              [165 kB in 0.29s]
+#16 12.34   (79/248) Downloading: readr, viridis, aweSOM, future.apply, ...                                                                                               [32m✔[0m readr 2.2.0                              [861 kB in 0.29s]
+#16 12.35   (80/248) Downloading: viridis, aweSOM, future.apply, SparseM, ...                                                                                             [32m✔[0m viridis 0.6.5                            [3.0 MB in 0.3s]
+#16 12.41   (81/248) Downloading: aweSOM, future.apply, SparseM, cpp11, ...                                                                                               [32m✔[0m future.apply 1.21.0                      [204 kB in 0.27s]
+#16 12.41   (82/248) Downloading: aweSOM, SparseM, cpp11, reproducible, ...                                                                                               [32m✔[0m aweSOM 1.3                               [523 kB in 0.28s]
+#16 12.41   (83/248) Downloading: SparseM, cpp11, reproducible, XML, ...                                                                                                  [32m✔[0m cpp11 0.5.5                              [309 kB in 0.24s]
+#16 12.42   (84/248) Downloading: SparseM, reproducible, XML, cowplot, ...                                                                                                [32m✔[0m SparseM 1.84-2                           [894 kB in 0.27s]
+#16 12.43   (85/248) Downloading: reproducible, XML, cowplot, xts, ...                                                                                                    [32m✔[0m reproducible 3.2.1                       [1.6 MB in 0.27s]
+#16 12.46   (86/248) Downloading: XML, cowplot, xts, iterators, ...                                                                                                       [32m✔[0m XML 3.99-0.25                            [1.8 MB in 0.28s]
+#16 12.51   (87/248) Downloading: cowplot, xts, iterators, caTools, ...                                                                                                   [32m✔[0m cowplot 1.2.0                            [1.4 MB in 0.28s]
+#16 12.51   (88/248) Downloading: xts, iterators, caTools, plotROC, ...                                                                                                   [32m✔[0m xts 0.14.3                               [836 kB in 0.25s]
+#16 12.53   (89/248) Downloading: iterators, caTools, plotROC, stringi, ...                                                                                               [32m✔[0m iterators 1.0.14                         [350 kB in 0.24s]
+#16 12.53   (90/248) Downloading: caTools, plotROC, stringi, gower, ...                                                                                                   [32m✔[0m caTools 1.18.4                           [208 kB in 0.24s]
+#16 12.54   (91/248) Downloading: plotROC, stringi, gower, sf, ...                                                                                                        [32m✔[0m stringi 1.8.9                            [3.6 MB in 0.32s]
+#16 12.63   (92/248) Downloading: plotROC, gower, sf, minqa, ...                                                                                                          [32m✔[0m plotROC 2.3.3                            [1.3 MB in 0.33s]
+#16 12.64   (93/248) Downloading: gower, sf, minqa, lubridate, ...                                                                                                        [32m✔[0m gower 1.0.2                              [210 kB in 0.3s]
+#16 12.64   (94/248) Downloading: sf, minqa, lubridate, plyr, ...                                                                                                         [32m✔[0m minqa 1.2.8                              [135 kB in 0.32s]
+#16 12.66   (95/248) Downloading: sf, lubridate, plyr, abind, ...                                                                                                         [32m✔[0m abind 1.4-8                              [67 kB in 0.29s]
+#16 12.70   (96/248) Downloading: sf, lubridate, plyr, gbm, ...                                                                                                           [32m✔[0m lubridate 1.9.5                          [994 kB in 0.3s]
+#16 12.71   (97/248) Downloading: sf, plyr, gbm, googledrive, ...                                                                                                         [32m✔[0m nortest 1.0-4                            [39 kB in 0.31s]
+#16 12.77   (98/248) Downloading: sf, plyr, gbm, googledrive, ...                                                                                                         [32m✔[0m gbm 2.3.1                                [645 kB in 0.36s]
+#16 12.78   (99/248) Downloading: sf, plyr, googledrive, mapview, ...                                                                                                     [32m✔[0m modelr 0.1.11                            [206 kB in 0.3s]
+#16 12.84   (100/248) Downloading: sf, plyr, googledrive, mapview, ...                                                                                                    [32m✔[0m plyr 1.8.9                               [792 kB in 0.43s]
+#16 12.84   (101/248) Downloading: sf, googledrive, mapview, haven, ...                                                                                                   [32m✔[0m bit 4.6.0                                [631 kB in 0.3s]
+#16 12.84   (102/248) Downloading: sf, googledrive, mapview, haven, ...                                                                                                   [32m✔[0m haven 2.5.5                              [317 kB in 0.37s]
+#16 12.89   (103/248) Downloading: sf, googledrive, mapview, sp, ...                                                                                                      [32m✔[0m googledrive 2.2.0                        [1.9 MB in 0.49s]
+#16 12.92   (104/248) Downloading: sf, mapview, sp, terra, ...                                                                                                            [32m✔[0m whisker 0.4.1                            [70 kB in 0.33s]
+#16 12.96   (105/248) Downloading: sf, mapview, sp, terra, ...                                                                                                            [32m✔[0m RcppTOML 0.2.3                           [255 kB in 0.3s]
+#16 12.97   (106/248) Downloading: sf, mapview, sp, terra, ...                                                                                                            [32m✔[0m textshaping 1.1.0                        [539 kB in 0.34s]
+#16 13.04   (107/248) Downloading: sf, mapview, sp, terra, ...                                                                                                            [32m✔[0m dplyr 1.2.1                              [1.5 MB in 0.46s]
+#16 13.10   (108/248) Downloading: sf, mapview, sp, terra, ...                                                                                                            [32m✔[0m leaflet.providers 3.0.0                  [59 kB in 0.33s]
+#16 13.10   (109/248) Downloading: sf, mapview, sp, terra, ...                                                                                                            [32m✔[0m sf 1.1-3                                 [9.6 MB in 0.79s]
+#16 13.13   (110/248) Downloading: mapview, sp, terra, recipes, ...                                                                                                       [32m✔[0m crosstalk 1.2.2                          [417 kB in 0.38s]
+#16 13.22   (111/248) Downloading: mapview, sp, terra, recipes, ...                                                                                                       [32m✔[0m e1071 1.7-17                             [592 kB in 0.33s]
+#16 13.22   (112/248) Downloading: mapview, sp, terra, recipes, ...                                                                                                       [32m✔[0m recipes 1.4.0                            [1.7 MB in 0.51s]
+#16 13.23   (113/248) Downloading: mapview, sp, terra, openssl, ...                                                                                                       [32m✔[0m openssl 2.6.0                            [1.3 MB in 0.48s]
+#16 13.26   (114/248) Downloading: mapview, sp, terra, bslib, ...                                                                                                         [32m✔[0m mime 0.13                                [47 kB in 0.29s]
+#16 13.26   (115/248) Downloading: mapview, sp, terra, bslib, ...                                                                                                         [32m✔[0m sparsevctrs 0.4.0                        [239 kB in 0.29s]
+#16 13.26   (116/248) Downloading: mapview, sp, terra, bslib, ...                                                                                                         [32m✔[0m sp 2.2-4                                 [5.3 MB in 0.81s]
+#16 13.34   (117/248) Downloading: mapview, terra, bslib, leaflet, ...                                                                                                    [32m✔[0m servr 0.33                               [97 kB in 0.29s]
+#16 13.39   (118/248) Downloading: mapview, terra, bslib, leaflet, ...                                                                                                    [32m✔[0m mapview 2.11.4                           [5.4 MB in 0.9s]
+#16 13.41   (119/248) Downloading: terra, bslib, leaflet, satellite, ...                                                                                                  [32m✔[0m leaflet 2.2.3                            [2.3 MB in 0.61s]
+#16 13.45   (120/248) Downloading: terra, bslib, satellite, Rcpp, ...                                                                                                     [32m✔[0m cellranger 1.1.0                         [108 kB in 0.3s]
+#16 13.51   (121/248) Downloading: terra, bslib, satellite, Rcpp, ...                                                                                                     [32m✔[0m brew 1.0-10                              [79 kB in 0.29s]
+#16 13.51   (122/248) Downloading: terra, bslib, satellite, Rcpp, ...                                                                                                     [32m✔[0m Rcpp 1.1.2                               [2.3 MB in 0.48s]
+#16 13.52   (123/248) Downloading: terra, bslib, satellite, quantreg, ...                                                                                                 [32m✔[0m quantreg 6.1                             [1.5 MB in 0.43s]
+#16 13.52   (124/248) Downloading: terra, bslib, satellite, bestNormalize, ...                                                                                            [32m✔[0m bestNormalize 1.9.2                      [1.1 MB in 0.4s]
+#16 13.53   (125/248) Downloading: terra, bslib, satellite, usdm, ...                                                                                                     [32m✔[0m usdm 2.1-7                               [834 kB in 0.37s]
+#16 13.59   (126/248) Downloading: terra, bslib, satellite, interp, ...                                                                                                   [32m✔[0m here 1.0.2                               [57 kB in 0.32s]
+#16 13.59   (127/248) Downloading: terra, bslib, satellite, interp, ...                                                                                                   [32m✔[0m terra 1.9-60                             [6.1 MB in 0.99s]
+#16 13.63   (128/248) Downloading: bslib, satellite, interp, knitr, ...                                                                                                   [32m✔[0m knitr 1.52                               [1.1 MB in 0.38s]
+#16 13.65   (129/248) Downloading: bslib, satellite, interp, lme4, ...                                                                                                    [32m✔[0m fs 2.1.0                                 [247 kB in 0.29s]
+#16 13.68   (130/248) Downloading: bslib, satellite, interp, lme4, ...                                                                                                    [32m✔[0m interp 1.1-6                             [1.7 MB in 0.43s]
+#16 13.69   (131/248) Downloading: bslib, satellite, lme4, listenv, ...                                                                                                   [32m✔[0m listenv 1.1.0                            [138 kB in 0.29s]
+#16 13.70   (132/248) Downloading: bslib, satellite, lme4, checkmate, ...                                                                                                 [32m✔[0m checkmate 2.3.4                          [771 kB in 0.3s]
+#16 13.75   (133/248) Downloading: bslib, satellite, lme4, Rdpack, ...                                                                                                    [32m✔[0m bslib 0.12.0                             [6.2 MB in 0.91s]
+#16 13.76   (134/248) Downloading: satellite, lme4, Rdpack, watcher, ...                                                                                                  [32m✔[0m satellite 1.0.6                          [6.0 MB in 0.84s]
+#16 13.76   (135/248) Downloading: lme4, Rdpack, watcher, geodata, ...                                                                                                    [32m✔[0m Rdpack 2.6.6                             [649 kB in 0.33s]
+#16 13.84   (136/248) Downloading: lme4, watcher, geodata, ggsignif, ...                                                                                                  [32m✔[0m watcher 0.2.2                            [172 kB in 0.33s]
+#16 13.84   (137/248) Downloading: lme4, geodata, ggsignif, tibble, ...                                                                                                   [32m✔[0m geodata 0.6-9                            [271 kB in 0.32s]
+#16 13.85   (138/248) Downloading: lme4, ggsignif, tibble, tzdb, ...                                                                                                      [32m✔[0m tibble 3.3.1                             [654 kB in 0.32s]
+#16 13.85   (139/248) Downloading: lme4, ggsignif, tzdb, svglite, ...                                                                                                     [32m✔[0m lme4 2.1-0                               [5.8 MB in 0.52s]
+#16 13.86   (140/248) Downloading: ggsignif, tzdb, svglite, pkgconfig, ...                                                                                                [32m✔[0m ggsignif 0.6.4                           [608 kB in 0.34s]
+#16 13.87   (141/248) Downloading: tzdb, svglite, pkgconfig, cachem, ...                                                                                                  [32m✔[0m tzdb 0.5.0                               [681 kB in 0.29s]
+#16 13.87   (142/248) Downloading: svglite, pkgconfig, cachem, rbibutils, ...                                                                                             [32m✔[0m pkgconfig 2.0.3                          [20 kB in 0.25s]
+#16 13.88   (143/248) Downloading: svglite, cachem, rbibutils, viridisLite, ...                                                                                           [32m✔[0m cachem 1.1.0                             [76 kB in 0.23s]
+#16 13.88   (144/248) Downloading: svglite, rbibutils, viridisLite, DBI, ...                                                                                              [32m✔[0m svglite 2.2.2                            [126 kB in 0.29s]
+#16 13.88   (145/248) Downloading: rbibutils, viridisLite, DBI, clock, ...                                                                                                [32m✔[0m rbibutils 2.4.1                          [1.2 MB in 0.22s]
+#16 13.90   (146/248) Downloading: viridisLite, DBI, clock, numDeriv, ...                                                                                                 [32m✔[0m viridisLite 0.4.3                        [1.3 MB in 0.23s]
+#16 13.92   (147/248) Downloading: DBI, clock, numDeriv, fpCompare, ...                                                                                                   [32m✔[0m DBI 1.3.0                                [944 kB in 0.23s]
+#16 13.93   (148/248) Downloading: clock, numDeriv, fpCompare, rmarkdown, ...                                                                                             [32m✔[0m numDeriv 2016.8-1.1                      [116 kB in 0.18s]
+#16 13.93   (149/248) Downloading: clock, fpCompare, rmarkdown, scales, ...                                                                                               [32m✔[0m fpCompare 0.2.6                          [26 kB in 0.19s]
+#16 13.95   (150/248) Downloading: clock, rmarkdown, scales, sftime, ...                                                                                                  [32m✔[0m clock 0.7.4                              [2.0 MB in 0.22s]
+#16 13.97   (151/248) Downloading: rmarkdown, scales, sftime, gridSVG, ...                                                                                                [32m✔[0m scales 1.4.0                             [848 kB in 0.19s]
+#16 14.03   (152/248) Downloading: rmarkdown, sftime, gridSVG, broom, ...                                                                                                 [32m✔[0m rmarkdown 2.32                           [2.6 MB in 0.19s]
+#16 14.03   (153/248) Downloading: sftime, gridSVG, broom, sass, ...                                                                                                      [32m✔[0m sftime 0.3.2                             [182 kB in 0.19s]
+#16 14.04   (154/248) Downloading: gridSVG, broom, sass, patchwork, ...                                                                                                   [32m✔[0m FNN 1.1.4.1                              [133 kB in 0.2s]
+#16 14.08   (155/248) Downloading: gridSVG, broom, sass, patchwork, ...                                                                                                   [32m✔[0m maxnet 0.1.4                             [67 kB in 0.22s]
+#16 14.09   (156/248) Downloading: gridSVG, broom, sass, patchwork, ...                                                                                                   [32m✔[0m broom 1.0.13                             [1.6 MB in 0.24s]
+#16 14.10   (157/248) Downloading: gridSVG, sass, patchwork, ggstats, ...                                                                                                 [32m✔[0m dotCall64 1.2                            [33 kB in 0.23s]
+#16 14.12   (158/248) Downloading: gridSVG, sass, patchwork, ggstats, ...                                                                                                 [32m✔[0m gridSVG 1.7-7                            [1.5 MB in 0.29s]
+#16 14.14   (159/248) Downloading: sass, patchwork, ggstats, carData, ...                                                                                                 [32m✔[0m ggstats 0.14.0                           [1.3 MB in 0.3s]
+#16 14.18   (160/248) Downloading: sass, patchwork, carData, fontawesome, ...                                                                                             [32m✔[0m sass 0.5.0                               [2.4 MB in 0.33s]
+#16 14.19   (161/248) Downloading: patchwork, carData, fontawesome, farver, ...                                                                                           [32m✔[0m patchwork 1.3.2                          [3.4 MB in 0.39s]
+#16 14.26   (162/248) Downloading: carData, fontawesome, farver, soiltexture, ...                                                                                         [32m✔[0m soiltexture 1.5.3                        [782 kB in 0.38s]
+#16 14.34   (163/248) Downloading: carData, fontawesome, farver, reformulas, ...                                                                                          [32m✔[0m reformulas 0.4.4                         [161 kB in 0.36s]
+#16 14.34   (164/248) Downloading: carData, fontawesome, farver, jsonify, ...                                                                                             [32m✔[0m fontawesome 0.5.3                        [1.4 MB in 0.41s]
+#16 14.34   (165/248) Downloading: carData, farver, jsonify, yaml, ...                                                                                                    [32m✔[0m carData 3.0-6                            [1.7 MB in 0.43s]
+#16 14.35   (166/248) Downloading: farver, jsonify, yaml, wk, ...                                                                                                         [32m✔[0m farver 2.1.2                             [1.5 MB in 0.41s]
+#16 14.35   (167/248) Downloading: jsonify, yaml, wk, latticeExtra, ...                                                                                                   [32m✔[0m yaml 2.3.12                              [125 kB in 0.32s]
+#16 14.36   (168/248) Downloading: jsonify, wk, latticeExtra, purrr, ...                                                                                                  [32m✔[0m jsonify 1.2.3                            [234 kB in 0.33s]
+#16 14.37   (169/248) Downloading: wk, latticeExtra, purrr, minty, ...                                                                                                    [32m✔[0m wk 0.9.5                                 [1.7 MB in 0.35s]
+#16 14.39   (170/248) Downloading: latticeExtra, purrr, minty, caret, ...                                                                                                 [32m✔[0m latticeExtra 0.6-31                      [2.2 MB in 0.35s]
+#16 14.43   (171/248) Downloading: purrr, minty, caret, clhs, ...                                                                                                         [32m✔[0m purrr 1.2.2                              [558 kB in 0.35s]
+#16 14.44   (172/248) Downloading: minty, caret, clhs, askpass, ...                                                                                                       [32m✔[0m minty 0.0.6                              [346 kB in 0.34s]
+#16 14.44   (173/248) Downloading: caret, clhs, askpass, lava, ...                                                                                                        [32m✔[0m askpass 1.2.1                            [24 kB in 0.28s]
+#16 14.46   (174/248) Downloading: caret, clhs, lava, kernlab, ...                                                                                                        [32m✔[0m clhs 0.9.2                               [866 kB in 0.35s]
+#16 14.49   (175/248) Downloading: caret, lava, kernlab, backports, ...                                                                                                   [32m✔[0m caret 7.1-0                              [3.6 MB in 0.42s]
+#16 14.55   (176/248) Downloading: lava, kernlab, backports, pastclim, ...                                                                                                [32m✔[0m kernlab 0.9-33                           [2.1 MB in 0.33s]
+#16 14.59   (177/248) Downloading: lava, backports, pastclim, timechange, ...                                                                                             [32m✔[0m lava 1.11                                [2.7 MB in 0.4s]
+#16 14.59   (178/248) Downloading: backports, pastclim, timechange, gtable, ...                                                                                           [32m✔[0m backports 1.5.1                          [119 kB in 0.26s]
+#16 14.60   (179/248) Downloading: pastclim, timechange, gtable, yardstick, ...                                                                                           [32m✔[0m timechange 0.4.0                         [188 kB in 0.26s]
+#16 14.60   (180/248) Downloading: pastclim, gtable, yardstick, progressr, ...                                                                                            [32m✔[0m gtable 0.3.6                             [228 kB in 0.27s]
+#16 14.62   (181/248) Downloading: pastclim, yardstick, progressr, pROC, ...                                                                                              [32m✔[0m yardstick 1.5.0                          [1.3 MB in 0.29s]
+#16 14.64   (182/248) Downloading: pastclim, progressr, pROC, bitops, ...                                                                                                 [32m✔[0m progressr 1.1.0                          [587 kB in 0.31s]
+#16 14.66   (183/248) Downloading: pastclim, pROC, bitops, ggplot2, ...                                                                                                   [32m✔[0m bitops 1.1-0                             [28 kB in 0.29s]
+#16 14.68   (184/248) Downloading: pastclim, pROC, ggplot2, kableExtra, ...                                                                                               [32m✔[0m pROC 1.19.1                              [1.0 MB in 0.33s]
+#16 14.70   (185/248) Downloading: pastclim, ggplot2, kableExtra, bit64, ...                                                                                              [32m✔[0m bit64 4.8.6                              [563 kB in 0.28s]
+#16 14.73   (186/248) Downloading: pastclim, ggplot2, kableExtra, readODS, ...                                                                                            [32m✔[0m pastclim 2.2.0                           [3.7 MB in 0.42s]
+#16 14.76   (187/248) Downloading: ggplot2, kableExtra, readODS, zip, ...                                                                                                 [32m✔[0m readODS 2.3.6                            [195 kB in 0.3s]
+#16 14.76   (188/248) Downloading: ggplot2, kableExtra, zip, ranger, ...                                                                                                  [32m✔[0m kableExtra 1.4.1                         [2.1 MB in 0.34s]
+#16 14.78   (189/248) Downloading: ggplot2, zip, ranger, RcppParallel, ...                                                                                                [32m✔[0m zip 3.0.2                                [992 kB in 0.29s]
+#16 14.78   (190/248) Downloading: ggplot2, ranger, RcppParallel, GPArotation, ...                                                                                        [32m✔[0m ranger 0.18.0                            [516 kB in 0.29s]
+#16 14.84   (191/248) Downloading: ggplot2, RcppParallel, GPArotation, rasterVis, ...                                                                                     [32m✔[0m rasterVis 0.51.7                         [224 kB in 0.32s]
+#16 14.92   (192/248) Downloading: ggplot2, RcppParallel, GPArotation, jquerylib, ...                                                                                     [32m✔[0m jquerylib 0.1.4                          [530 kB in 0.32s]
+#16 14.92   (193/248) Downloading: ggplot2, RcppParallel, GPArotation, highr, ...                                                                                         [32m✔[0m highr 0.12                               [40 kB in 0.3s]
+#16 14.93   (194/248) Downloading: ggplot2, RcppParallel, GPArotation, zeallot, ...                                                                                       [32m✔[0m zeallot 0.2.0                            [63 kB in 0.28s]
+#16 14.93   (195/248) Downloading: ggplot2, RcppParallel, GPArotation, pbkrtest, ...                                                                                      [32m✔[0m pbkrtest 0.5.5                           [227 kB in 0.32s]
+#16 14.99   (196/248) Downloading: ggplot2, RcppParallel, GPArotation, timeDate, ...                                                                                      [32m✔[0m rclipboard 0.2.1                         [21 kB in 0.29s]
+#16 14.99   (197/248) Downloading: ggplot2, RcppParallel, GPArotation, timeDate, ...                                                                                      [32m✔[0m GPArotation 2026.8-2                     [1.9 MB in 0.4s]
+#16 15.00   (198/248) Downloading: ggplot2, RcppParallel, timeDate, lazyeval, ...                                                                                         [32m✔[0m timeDate 4052.112                        [1.5 MB in 0.38s]
+#16 15.07   (199/248) Downloading: ggplot2, RcppParallel, lazyeval, shiny, ...                                                                                            [32m✔[0m lazyeval 0.2.3                           [191 kB in 0.34s]
+#16 15.07   (200/248) Downloading: ggplot2, RcppParallel, shiny, rJava, ...                                                                                               [32m✔[0m rappdirs 0.3.4                           [49 kB in 0.29s]
+#16 15.07   (201/248) Downloading: ggplot2, RcppParallel, shiny, rJava, ...                                                                                               [32m✔[0m tinytex 0.62                             [165 kB in 0.29s]
+#16 15.08   (202/248) Downloading: ggplot2, RcppParallel, shiny, rJava, ...                                                                                               [32m✔[0m RcppParallel 6.2.1                       [3.1 MB in 0.52s]
+#16 15.11   (203/248) Downloading: ggplot2, shiny, rJava, LambertW, ...                                                                                                   [32m✔[0m rJava 1.0-18                             [952 kB in 0.36s]
+#16 15.12   (204/248) Downloading: ggplot2, shiny, LambertW, spam, ...                                                                                                    [32m✔[0m ggplot2 4.0.4                            [8.6 MB in 0.69s]
+#16 15.13   (205/248) Downloading: shiny, LambertW, spam, geojsonsf, ...                                                                                                  [32m✔[0m LambertW 0.6.9-2                         [881 kB in 0.3s]
+#16 15.13   (206/248) Downloading: shiny, spam, geojsonsf, lobstr, ...                                                                                                    [32m✔[0m rprojroot 2.1.1                          [117 kB in 0.28s]
+#16 15.21   (207/248) Downloading: shiny, spam, geojsonsf, lobstr, ...                                                                                                    [32m✔[0m lobstr 1.2.2                             [214 kB in 0.29s]
+#16 15.22   (208/248) Downloading: shiny, spam, geojsonsf, classInt, ...                                                                                                  [32m✔[0m shiny 1.15.0                             [4.6 MB in 0.48s]
+#16 15.24   (209/248) Downloading: spam, geojsonsf, classInt, mnormt, ...                                                                                                 [32m✔[0m classInt 0.4-11                          [499 kB in 0.28s]
+#16 15.27   (210/248) Downloading: spam, geojsonsf, mnormt, jpeg, ...                                                                                                     [32m✔[0m mnormt 2.1.2                             [180 kB in 0.27s]
+#16 15.27   (211/248) Downloading: spam, geojsonsf, jpeg, gridExtra, ...                                                                                                  [32m✔[0m geojsonsf 2.0.5                          [1.7 MB in 0.35s]
+#16 15.27   (212/248) Downloading: spam, jpeg, gridExtra, R6, ...                                                                                                         [32m✔[0m jpeg 0.1-11                              [32 kB in 0.29s]
+#16 15.31   (213/248) Downloading: spam, gridExtra, R6, tidyr, ...                                                                                                        [32m✔[0m spam 2.11-4                              [4.2 MB in 0.38s]
+#16 15.31   (214/248) Downloading: gridExtra, R6, tidyr, gplots, ...                                                                                                      [32m✔[0m gridExtra 2.3.1                          [528 kB in 0.25s]
+#16 15.32   (215/248) Downloading: R6, tidyr, gplots, forcats, ...                                                                                                        [32m✔[0m R6 2.6.1                                 [90 kB in 0.25s]
+#16 15.32   (216/248) Downloading: tidyr, gplots, forcats, Deriv, ...                                                                                                     [32m✔[0m tidyr 1.3.2                              [1.2 MB in 0.26s]
+#16 15.34   (217/248) Downloading: gplots, forcats, Deriv, labeling, ...                                                                                                  [32m✔[0m labeling 0.4.3                           [63 kB in 0.25s]
+#16 15.39   (218/248) Downloading: gplots, forcats, Deriv, kohonen, ...                                                                                                   [32m✔[0m forcats 1.0.1                            [428 kB in 0.27s]
+#16 15.39   (219/248) Downloading: gplots, Deriv, kohonen, butcher, ...                                                                                                   [32m✔[0m Deriv 4.3.6                              [210 kB in 0.26s]
+#16 15.39   (220/248) Downloading: gplots, kohonen, butcher, rngtools, ...                                                                                                [32m✔[0m kohonen 3.0.13                           [1.7 MB in 0.31s]
+#16 15.45   (221/248) Downloading: gplots, butcher, rngtools, clipr, ...                                                                                                  [32m✔[0m gplots 3.3.0                             [4.9 MB in 0.37s]
+#16 15.46   (222/248) Downloading: butcher, rngtools, clipr, gargle, ...                                                                                                  [32m✔[0m rngtools 1.5.2                           [80 kB in 0.24s]
+#16 15.46   (223/248) Downloading: butcher, clipr, gargle, ipred, ...                                                                                                     [32m✔[0m clipr 0.8.1                              [57 kB in 0.22s]
+#16 15.46   (224/248) Downloading: butcher, gargle, ipred, sourcetools, ...                                                                                               [32m✔[0m ipred 0.9-16                             [393 kB in 0.2s]
+#16 15.47   (225/248) Downloading: butcher, gargle, sourcetools, nloptr, ...                                                                                              [32m✔[0m gargle 1.7.0                             [798 kB in 0.21s]
+#16 15.47   (226/248) Downloading: butcher, sourcetools, nloptr, tidyselect, ...                                                                                          [32m✔[0m sourcetools 0.1.7-2                      [50 kB in 0.21s]
+#16 15.48   (227/248) Downloading: butcher, nloptr, tidyselect, maps, ...                                                                                                 [32m✔[0m butcher 0.4.0                            [385 kB in 0.28s]
+#16 15.48   (228/248) Downloading: nloptr, tidyselect, maps, xml2, ...                                                                                                    [32m✔[0m nloptr 2.2.1                             [582 kB in 0.2s]
+#16 15.49   (229/248) Downloading: tidyselect, maps, xml2, raster, ...                                                                                                    [32m✔[0m tidyselect 1.2.1                         [228 kB in 0.19s]
+#16 15.49   (230/248) Downloading: maps, xml2, raster, car, ...                                                                                                           [32m✔[0m xml2 1.6.0                               [287 kB in 0.18s]
+#16 15.50   (231/248) Downloading: maps, raster, car, future, ...                                                                                                         [32m✔[0m maps 3.4.4                               [3.1 MB in 0.25s]
+#16 15.57   (232/248) Downloading: raster, car, future, sfheaders, ...                                                                                                    [32m✔[0m raster 3.6-32                            [6.3 MB in 0.33s]
+#16 15.67   (233/248) Downloading: car, future, sfheaders, S7, ...                                                                                                        [32m✔[0m sfheaders 0.4.5                          [519 kB in 0.3s]
+#16 15.69   (234/248) Downloading: car, future, S7, doBy, ...                                                                                                             [32m✔[0m car 3.1-5                                [1.5 MB in 0.35s]
+#16 15.73   (235/248) Downloading: future, S7, doBy, exactextractr, ...                                                                                                   [32m✔[0m future 1.82.0                            [1.1 MB in 0.41s]
+#16 15.79   (236/248) Downloading: S7, doBy, exactextractr, data.table, ...                                                                                               [32m✔[0m exactextractr 0.10.1                     [643 kB in 0.37s]
+#16 15.83   (237/248) Downloading: S7, doBy, data.table, htmlwidgets, ...                                                                                                 [32m✔[0m RColorBrewer 1.1-3                       [53 kB in 0.4s]
+#16 15.87   (238/248) Downloading: S7, doBy, data.table, htmlwidgets, ...                                                                                                 [32m✔[0m geometries 0.2.5                         [311 kB in 0.39s]
+#16 15.87   (239/248) Downloading: S7, doBy, data.table, htmlwidgets, ...                                                                                                 [32m✔[0m remotes 2.5.0                            [440 kB in 0.39s]
+#16 15.88   (240/248) Downloading: S7, doBy, data.table, htmlwidgets, ...                                                                                                 [32m✔[0m MLmetrics 1.1.3                          [76 kB in 0.38s]
+#16 15.88   (241/248) Downloading: S7, doBy, data.table, htmlwidgets, ...                                                                                                 [32m✔[0m htmlwidgets 1.6.4                        [818 kB in 0.43s]
+#16 15.89   (242/248) Downloading: S7, doBy, data.table, hardhat, ...                                                                                                     [32m✔[0m hardhat 1.4.4                            [893 kB in 0.41s]
+#16 15.90   (243/248) Downloading: S7, doBy, data.table, forecast, ...                                                                                                    [32m✔[0m S7 1.0.0                                 [558 kB in 0.5s]
+#16 15.96   (244/248) Downloading: doBy, data.table, forecast, prodlim                                                                                                    [32m✔[0m forecast 9.0.2                           [591 kB in 0.47s]
+#16 15.97   (245/248) Downloading: doBy, data.table, prodlim                                                                                                              [32m✔[0m prodlim 2026.03.11                       [532 kB in 0.41s]
+#16 15.98   (246/248) Downloading: doBy, data.table                                                                                                                       [32m✔[0m data.table 1.18.6.1                      [3.0 MB in 0.51s]
+#16 15.98   (247/248) Downloading: doBy                                                                                                                                   [32m✔[0m doBy 4.7.2                               [4.8 MB in 0.56s]
+#16 16.07                                                                                 Successfully downloaded 248 packages in 6.4 seconds.
+#16 16.08 
+#16 16.08 # Installing packages --------------------------------------------------------
+#16 18.46                                                                                 [32m✔[0m abind 1.4-8                              [installed binary]
+#16 18.68                                                                                 [32m✔[0m backports 1.5.1                          [installed binary]
+#16 18.89                                                                                 [32m✔[0m bit 4.6.0                                [installed binary]
+#16 19.12                                                                                 [32m✔[0m bitops 1.1-0                             [installed binary]
+#16 19.33                                                                                 [32m✔[0m brew 1.0-10                              [installed binary]
+#16 19.56                                                                                 [32m✔[0m cachem 1.1.0                             [installed binary]
+#16 19.92                                                                                 [32m✔[0m carData 3.0-6                            [installed binary]
+#16 20.12                                                                                 [32m✔[0m clipr 0.8.1                              [installed binary]
+#16 20.35                                                                                 [32m✔[0m colorspace 2.1-4                         [installed binary]
+#16 20.62                                                                                 [32m✔[0m commonmark 2.0.0                         [installed binary]
+#16 20.88                                                                                 [32m✔[0m corrplot 0.95                            [installed binary]
+#16 21.17                                                                                 [32m✔[0m cpp11 0.5.5                              [installed binary]
+#16 21.42                                                                                 [32m✔[0m curl 8.2.0                               [installed binary]
+#16 21.67                                                                                 [32m✔[0m data.table 1.18.6.1                      [installed binary]
+#16 21.95                                                                                 [32m✔[0m DBI 1.3.0                                [installed binary]
+#16 22.25                                                                                 [32m✔[0m deldir 2.0-4                             [installed binary]
+#16 22.48                                                                                 [32m✔[0m dotCall64 1.2                            [installed binary]
+#16 22.72                                                                                 [32m✔[0m farver 2.1.2                             [installed binary]
+#16 22.94                                                                                 [32m✔[0m filelock 1.0.3                           [installed binary]
+#16 23.15                                                                                 [32m✔[0m FNN 1.1.4.1                              [installed binary]
+#16 23.37                                                                                 [32m✔[0m fontawesome 0.5.3                        [installed binary]
+#16 23.71                                                                                 [32m✔[0m Formula 1.2-6                            [installed binary]
+#16 23.92                                                                                 [32m✔[0m fpCompare 0.2.6                          [installed binary]
+#16 24.14                                                                                 [32m✔[0m fracdiff 1.5-4                           [installed binary]
+#16 24.37                                                                                 [32m✔[0m fs 2.1.0                                 [installed binary]
+#16 24.68                                                                                 [32m✔[0m gbm 2.3.1                                [installed binary]
+#16 25.61                                                                                 [32m✔[0m generics 0.1.4                           [installed binary]
+#16 25.84                                                                                 [32m✔[0m globals 0.20.0                           [installed binary]
+#16 26.06                                                                                 [32m✔[0m gower 1.0.2                              [installed binary]
+#16 26.31                                                                                 [32m✔[0m GPArotation 2026.8-2                     [installed binary]
+#16 26.55                                                                                 [32m✔[0m gtable 0.3.6                             [installed binary]
+#16 26.97                                                                                 [32m✔[0m gtools 3.9.5                             [installed binary]
+#16 27.21                                                                                 [32m✔[0m hexbin 1.28.6                            [installed binary]
+#16 27.51                                                                                 [32m✔[0m intervals 0.15.5                         [installed binary]
+#16 27.89                                                                                 [32m✔[0m iterators 1.0.14                         [installed binary]
+#16 28.11                                                                                 [32m✔[0m jpeg 0.1-11                              [installed binary]
+#16 28.35                                                                                 [32m✔[0m jquerylib 0.1.4                          [installed binary]
+#16 28.70                                                                                 [32m✔[0m kernlab 0.9-33                           [installed binary]
+#16 29.26                                                                                 [32m✔[0m labeling 0.4.3                           [installed binary]
+#16 29.46                                                                                 [32m✔[0m lazyeval 0.2.3                           [installed binary]
+#16 29.78                                                                                 [32m✔[0m leaflet.providers 3.0.0                  [installed binary]
+#16 30.12                                                                                 [32m✔[0m listenv 1.1.0                            [installed binary]
+#16 30.35                                                                                 [32m✔[0m magrittr 2.0.5                           [installed binary]
+#16 30.62                                                                                 [32m✔[0m maps 3.4.4                               [installed binary]
+#16 30.84                                                                                 [32m✔[0m MatrixModels 0.5-4                       [installed binary]
+#16 31.84                                                                                 [32m✔[0m mime 0.13                                [installed binary]
+#16 32.07                                                                                 [32m✔[0m mnormt 2.1.2                             [installed binary]
+#16 32.34                                                                                 [32m✔[0m ncdf4 1.24                               [installed binary]
+#16 32.61                                                                                 [32m✔[0m nloptr 2.2.1                             [installed binary]
+#16 32.89                                                                                 [32m✔[0m nortest 1.0-4                            [installed binary]
+#16 33.19                                                                                 [32m✔[0m numDeriv 2016.8-1.1                      [installed binary]
+#16 33.46                                                                                 [32m✔[0m otel 0.3.0                               [installed binary]
+#16 33.78                                                                                 [32m✔[0m parallelly 1.50.0                        [installed binary]
+#16 34.10                                                                                 [32m✔[0m pkgconfig 2.0.3                          [installed binary]
+#16 34.39                                                                                 [32m✔[0m png 0.1-9                                [installed binary]
+#16 34.68                                                                                 [32m✔[0m polynom 1.4-1                            [installed binary]
+#16 34.95                                                                                 [32m✔[0m prettyunits 1.2.0                        [installed binary]
+#16 35.22                                                                                 [32m✔[0m progressr 1.1.0                          [installed binary]
+#16 35.52                                                                                 [32m✔[0m proxy 0.4-29                             [installed binary]
+#16 35.78                                                                                 [32m✔[0m R6 2.6.1                                 [installed binary]
+#16 36.06                                                                                 [32m✔[0m randomForest 4.7-1.2                     [installed binary]
+#16 36.33                                                                                 [32m✔[0m rapidjsonr 1.2.1                         [installed binary]
+#16 36.61                                                                                 [32m✔[0m rappdirs 0.3.4                           [installed binary]
+#16 36.89                                                                                 [32m✔[0m rbibutils 2.4.1                          [installed binary]
+#16 37.18                                                                                 [32m✔[0m RColorBrewer 1.1-3                       [installed binary]
+#16 37.47                                                                                 [32m✔[0m Rcpp 1.1.2                               [installed binary]
+#16 37.94                                                                                 [32m✔[0m RcppParallel 6.2.1                       [installed binary]
+#16 38.27                                                                                 [32m✔[0m rematch 2.0.0                            [installed binary]
+#16 38.58                                                                                 [32m✔[0m remotes 2.5.0                            [installed binary]
+#16 38.95                                                                                 [32m✔[0m renv 1.2.4                               [installed binary]
+#16 39.35                                                                                 [32m✔[0m rJava 1.0-18                             [installed binary]
+#16 39.84                                                                                 [32m✔[0m rngtools 1.5.2                           [installed binary]
+#16 40.14                                                                                 [32m✔[0m rprojroot 2.1.1                          [installed binary]
+#16 40.42                                                                                 [32m✔[0m rstudioapi 0.19.0                        [installed binary]
+#16 40.69                                                                                 [32m✔[0m S7 1.0.0                                 [installed binary]
+#16 41.11                                                                                 [32m✔[0m shape 1.4.6.1                            [installed binary]
+#16 41.37                                                                                 [32m✔[0m sourcetools 0.1.7-2                      [installed binary]
+#16 41.72                                                                                 [32m✔[0m sp 2.2-4                                 [installed binary]
+#16 42.26                                                                                 [32m✔[0m SparseM 1.84-2                           [installed binary]
+#16 42.77                                                                                 [32m✔[0m SQUAREM 2026.1                           [installed binary]
+#16 43.36                                                                                 [32m✔[0m stringi 1.8.9                            [installed binary]
+#16 43.83                                                                                 [32m✔[0m sys 3.4.3                                [installed binary]
+#16 44.22                                                                                 [32m✔[0m timeDate 4052.112                        [installed binary]
+#16 44.84                                                                                 [32m✔[0m urca 1.3-4                               [installed binary]
+#16 45.44                                                                                 [32m✔[0m vctrs 0.7.3                              [installed binary]
+#16 46.02                                                                                 [32m✔[0m viridisLite 0.4.3                        [installed binary]
+#16 46.39                                                                                 [32m✔[0m whisker 0.4.1                            [installed binary]
+#16 46.75                                                                                 [32m✔[0m withr 3.0.3                              [installed binary]
+#16 47.09                                                                                 [32m✔[0m wk 0.9.5                                 [installed binary]
+#16 47.40                                                                                 [32m✔[0m xfun 0.62                                [installed binary]
+#16 47.69                                                                                 [32m✔[0m XML 3.99-0.25                            [installed binary]
+#16 48.11                                                                                 [32m✔[0m xml2 1.6.0                               [installed binary]
+#16 48.52                                                                                 [32m✔[0m xtable 1.8-8                             [installed binary]
+#16 48.79                                                                                 [32m✔[0m yaml 2.3.12                              [installed binary]
+#16 49.07                                                                                 [32m✔[0m zeallot 0.2.0                            [installed binary]
+#16 49.35                                                                                 [32m✔[0m zip 3.0.2                                [installed binary]
+#16 49.63                                                                                 [32m✔[0m zoo 1.9-1                                [installed binary]
+#16 49.98                                                                                 [32m✔[0m checkmate 2.3.4                          [installed binary]
+#16 50.26                                                                                 [32m✔[0m bit64 4.8.6                              [installed binary]
+#16 50.57                                                                                 [32m✔[0m caTools 1.18.4                           [installed binary]
+#16 50.87                                                                                 [32m✔[0m memoise 2.0.1                            [installed binary]
+#16 51.63                                                                                 [32m✔[0m isoband 0.3.0                            [installed binary]
+#16 52.35                                                                                 [32m✔[0m systemfonts 1.3.4                        [installed binary]
+#16 53.11                                                                                 [32m✔[0m timechange 0.4.0                         [installed binary]
+#16 53.62                                                                                 [32m✔[0m tzdb 0.5.0                               [installed binary]
+#16 54.08                                                                                 [32m✔[0m gridExtra 2.3.1                          [installed binary]
+#16 54.79                                                                                 [32m✔[0m foreach 1.5.2                            [installed binary]
+#16 55.17                                                                                 [32m✔[0m psych 2.6.9                              [installed binary]
+#16 55.65                                                                                 [32m✔[0m future 1.82.0                            [installed binary]
+#16 56.07                                                                                 [32m✔[0m lobstr 1.2.2                             [installed binary]
+#16 56.59                                                                                 [32m✔[0m e1071 1.7-17                             [installed binary]
+#16 56.93                                                                                 [32m✔[0m crosstalk 1.2.2                          [installed binary]
+#16 57.43                                                                                 [32m✔[0m sass 0.5.0                               [installed binary]
+#16 57.91                                                                                 [32m✔[0m Rdpack 2.6.6                             [installed binary]
+#16 58.21                                                                                 [32m✔[0m Deriv 4.3.6                              [installed binary]
+#16 58.63                                                                                 [32m✔[0m geometries 0.2.5                         [installed binary]
+#16 59.01                                                                                 [32m✔[0m jsonify 1.2.3                            [installed binary]
+#16 59.38                                                                                 [32m✔[0m kohonen 3.0.13                           [installed binary]
+#16 59.74                                                                                 [32m✔[0m later 1.4.8                              [installed binary]
+#16 60.10                                                                                 [32m✔[0m minqa 1.2.8                              [installed binary]
+#16 60.46                                                                                 [32m✔[0m plyr 1.8.9                               [installed binary]
+#16 60.82                                                                                 [32m✔[0m pROC 1.19.1                              [installed binary]
+#16 61.23                                                                                 [32m✔[0m RcppArmadillo 15.8.0-1                   [installed binary]
+#16 61.63                                                                                 [32m✔[0m RcppTOML 0.2.3                           [installed binary]
+#16 62.15                                                                                 [32m✔[0m spam 2.11-4                              [installed binary]
+#16 63.06                                                                                 [32m✔[0m terra 1.9-60                             [installed binary]
+#16 68.07                                                                                 [32m✔[0m units 1.0-1                              [installed binary]
+#16 68.56                                                                                 [32m✔[0m lamW 2.2.7                               [installed binary]
+#16 68.96                                                                                 [32m✔[0m pacman 0.5.1                             [installed binary]
+#16 69.24                                                                                 [32m✔[0m here 1.0.2                               [installed binary]
+#16 69.62                                                                                 [32m✔[0m diagram 1.6.5                            [installed binary]
+#16 69.94                                                                                 [32m✔[0m soiltexture 1.5.3                        [installed binary]
+#16 70.46                                                                                 [32m✔[0m quantreg 6.1                             [installed binary]
+#16 71.90                                                                                 [32m✔[0m askpass 1.2.1                            [installed binary]
+#16 72.25                                                                                 [32m✔[0m hms 1.1.4                                [installed binary]
+#16 72.84                                                                                 [32m✔[0m purrr 1.2.2                              [installed binary]
+#16 73.47                                                                                 [32m✔[0m sparsevctrs 0.4.0                        [installed binary]
+#16 74.01                                                                                 [32m✔[0m stringr 1.6.0                            [installed binary]
+#16 74.64                                                                                 [32m✔[0m tibble 3.3.1                             [installed binary]
+#16 75.47                                                                                 [32m✔[0m scales 1.4.0                             [installed binary]
+#16 76.23                                                                                 [32m✔[0m tidyselect 1.2.1                         [installed binary]
+#16 76.79                                                                                 [32m✔[0m s2 1.1.13                                [installed binary]
+#16 77.33                                                                                 [32m✔[0m highr 0.12                               [installed binary]
+#16 77.70                                                                                 [32m✔[0m tinytex 0.62                             [installed binary]
+#16 78.12                                                                                 [32m✔[0m gridSVG 1.7-7                            [installed binary]
+#16 78.75                                                                                 [32m✔[0m lmtest 0.9-40                            [installed binary]
+#16 79.17                                                                                 [32m✔[0m xts 0.14.3                               [installed binary]
+#16 79.66                                                                                 [32m✔[0m gplots 3.3.0                             [installed binary]
+#16 80.07                                                                                 [32m✔[0m textshaping 1.1.0                        [installed binary]
+#16 80.63                                                                                 [32m✔[0m lubridate 1.9.5                          [installed binary]
+#16 81.24                                                                                 [32m✔[0m clock 0.7.4                              [installed binary]
+#16 81.95                                                                                 [32m✔[0m minty 0.0.6                              [installed binary]
+#16 82.31                                                                                 [32m✔[0m doParallel 1.0.17                        [installed binary]
+#16 82.73                                                                                 [32m✔[0m doRNG 1.8.6.3                            [installed binary]
+#16 83.18                                                                                 [32m✔[0m future.apply 1.21.0                      [installed binary]
+#16 83.65                                                                                 [32m✔[0m reproducible 3.2.1                       [installed binary]
+#16 84.44                                                                                 [32m✔[0m classInt 0.4-11                          [installed binary]
+#16 84.93                                                                                 [32m✔[0m bslib 0.12.0                             [installed binary]
+#16 85.67                                                                                 [32m✔[0m reformulas 0.4.4                         [installed binary]
+#16 87.06                                                                                 [32m✔[0m sfheaders 0.4.5                          [installed binary]
+#16 87.59                                                                                 [32m✔[0m promises 1.5.0                           [installed binary]
+#16 88.27                                                                                 [32m✔[0m watcher 0.2.2                            [installed binary]
+#16 88.82                                                                                 [32m✔[0m fields 18.0                              [installed binary]
+#16 89.87                                                                                 [32m✔[0m geodata 0.6-9                            [installed binary]
+#16 95.47                                                                                 [32m✔[0m raster 3.6-32                            [installed binary]
+#16 103.3                                                                                 [32m✔[0m reticulate 1.47.0                        [installed binary]
+#16 105.0                                                                                 [32m✔[0m openssl 2.6.0                            [installed binary]
+#16 105.4                                                                                 [32m✔[0m progress 1.2.3                           [installed binary]
+#16 106.0                                                                                 [32m✔[0m reshape2 1.4.5                           [installed binary]
+#16 106.8                                                                                 [32m✔[0m butcher 0.4.0                            [installed binary]
+#16 107.2                                                                                 [32m✔[0m cellranger 1.1.0                         [installed binary]
+#16 107.5                                                                                 [32m✔[0m forcats 1.0.1                            [installed binary]
+#16 108.2                                                                                 [32m✔[0m hardhat 1.4.4                            [installed binary]
+#16 109.1                                                                                 [32m✔[0m ggplot2 4.0.4                            [installed binary]
+#16 110.7                                                                                 [32m✔[0m dplyr 1.2.1                              [installed binary]
+#16 111.7                                                                                 [32m✔[0m knitr 1.52                               [installed binary]
+#16 112.3                                                                                 [32m✔[0m spacetime 1.3-4                          [installed binary]
+#16 113.3                                                                                 [32m✔[0m ROCR 1.0-12                              [installed binary]
+#16 113.8   (178/248) Installing: RcppEigen                                                 (178/248) Installing: RcppEigen                                                 (178/248) Installing: RcppEigen                                                                                                                               [32m✔[0m RcppEigen 0.3.4.0.2                      [built from source in 58s]
+#16 120.1                                                                                 [32m✔[0m lava 1.11                                [installed binary]
+#16 121.8                                                                                 [32m✔[0m SpaDES.tools 2.2.0                       [installed binary]
+#16 128.3                                                                                 [32m✔[0m sf 1.1-3                                 [installed binary]
+#16 129.2                                                                                 [32m✔[0m geojsonsf 2.0.5                          [installed binary]
+#16 129.7                                                                                 [32m✔[0m httpuv 1.6.17                            [installed binary]
+#16 130.5                                                                                 [32m✔[0m dismo 1.3-16                             [installed binary]
+#16 138.7                                                                                 [32m✔[0m satellite 1.0.6                          [installed binary]
+#16 145.4                                                                                 [32m✔[0m usdm 2.1-7                               [installed binary]
+#16 151.6                                                                                 [32m✔[0m httr 1.4.9                               [installed binary]
+#16 152.0                                                                                 [32m✔[0m vroom 1.7.1                              [installed binary]
+#16 152.7                                                                                 [32m✔[0m readODS 2.3.6                            [installed binary]
+#16 153.1                                                                                 [32m✔[0m readxl 1.6.0                             [installed binary]
+#16 153.4                                                                                 [32m✔[0m cowplot 1.2.0                            [installed binary]
+#16 154.9   (192/248) Installing: svglite                                                   (192/248) Installing: svglite                                                                                                                                 [32m✔[0m svglite 2.2.2                            [built from source in 35s]
+#16 155.0                                                                                 [32m✔[0m ggrepel 0.9.8                            [installed binary]
+#16 157.0                                                                                 [32m✔[0m ggsci 5.2.0                              [installed binary]
+#16 158.7                                                                                 [32m✔[0m ggsignif 0.6.4                           [installed binary]
+#16 159.1                                                                                 [32m✔[0m LambertW 0.6.9-2                         [installed binary]
+#16 161.1                                                                                 [32m✔[0m patchwork 1.3.2                          [installed binary]
+#16 162.8                                                                                 [32m✔[0m viridis 0.6.5                            [installed binary]
+#16 164.5                                                                                 [32m✔[0m tidyr 1.3.2                              [installed binary]
+#16 165.5                                                                                 [32m✔[0m yardstick 1.5.0                          [installed binary]
+#16 166.4                                                                                 [32m✔[0m rmarkdown 2.32                           [installed binary]
+#16 167.1                                                                                 [32m✔[0m MLmetrics 1.1.3                          [installed binary]
+#16 167.4                                                                                 [32m✔[0m glmnet 5.2                               [installed binary]
+#16 169.0                                                                                 [32m✔[0m interp 1.1-6                             [installed binary]
+#16 169.6                                                                                 [32m✔[0m lme4 2.1-0                               [installed binary]
+#16 171.7                                                                                 [32m✔[0m ranger 0.18.0                            [installed binary]
+#16 173.8                                                                                 [32m✔[0m prodlim 2026.03.11                       [installed binary]
+#16 176.3   (208/248) Installing: forecast                                                  (208/248) Installing: forecast                                                  (208/248) Installing: forecast                                                  (208/248) Installing: forecast                                                  (208/248) Installing: forecast                                                  (208/248) Installing: forecast                                                  (208/248) Installing: forecast                                                  (208/248) Installing: forecast                                                  (208/248) Installing: forecast                                                  (208/248) Installing: forecast                                                  (208/248) Installing: forecast                                                  (208/248) Installing: forecast                                                  (208/248) Installing: forecast                                                  (208/248) Installing: forecast                                                                                                                                [32m✔[0m forecast 9.0.2                           [built from source in 1.4m]
+#16 238.1                                                                                 [32m✔[0m exactextractr 0.10.1                     [installed binary]
+#16 246.2                                                                                 [32m✔[0m sftime 0.3.2                             [installed binary]
+#16 247.1                                                                                 [32m✔[0m stars 0.7-3                              [installed binary]
+#16 248.1                                                                                 [32m✔[0m servr 0.33                               [installed binary]
+#16 248.8                                                                                 [32m✔[0m shiny 1.15.0                             [installed binary]
+#16 249.6                                                                                 [32m✔[0m gargle 1.7.0                             [installed binary]
+#16 250.2                                                                                 [32m✔[0m readr 2.2.0                              [installed binary]
+#16 251.1                                                                                 [32m✔[0m broom 1.0.13                             [installed binary]
+#16 252.1                                                                                 [32m✔[0m ggstats 0.14.0                           [installed binary]
+#16 254.0                                                                                 [32m✔[0m htmlwidgets 1.6.4                        [installed binary]
+#16 255.0                                                                                 [32m✔[0m kableExtra 1.4.1                         [installed binary]
+#16 256.6                                                                                 [32m✔[0m maxnet 0.1.4                             [installed binary]
+#16 257.2                                                                                 [32m✔[0m latticeExtra 0.6-31                      [installed binary]
+#16 258.1                                                                                 [32m✔[0m ipred 0.9-16                             [installed binary]
+#16 260.7                                                                                 [32m✔[0m gstat 2.1-6                              [installed binary]
+#16 262.2                                                                                 [32m✔[0m plotROC 2.3.3                            [installed binary]
+#16 264.5                                                                                 [32m✔[0m rclipboard 0.2.1                         [installed binary]
+#16 265.8                                                                                 [32m✔[0m googledrive 2.2.0                        [installed binary]
+#16 267.5   (227/248) Installing: clhs                                                      (227/248) Installing: clhs                                                      (227/248) Installing: clhs                                                      (227/248) Installing: clhs                                                      (227/248) Installing: clhs                                                      (227/248) Installing: clhs                                                      (227/248) Installing: clhs                                                                                                                                    [32m✔[0m clhs 0.9.2                               [built from source in 57s]
+#16 295.3                                                                                 [32m✔[0m modelr 0.1.11                            [installed binary]
+#16 296.4                                                                                 [32m✔[0m GGally 2.5.0                             [installed binary]
+#16 298.3                                                                                 [32m✔[0m DT 0.34.0                                [installed binary]
+#16 299.0                                                                                 [32m✔[0m leaflet 2.2.3                            [installed binary]
+#16 299.7                                                                                 [32m✔[0m leafpop 0.1.0                            [installed binary]
+#16 301.2                                                                                 [32m✔[0m SDMtune 1.3.3                            [installed binary]
+#16 313.4                                                                                 [32m✔[0m rasterVis 0.51.7                         [installed binary]
+#16 321.5                                                                                 [32m✔[0m recipes 1.4.0                            [installed binary]
+#16 324.4                                                                                 [32m✔[0m pastclim 2.2.0                           [installed binary]
+#16 330.3                                                                                 [32m✔[0m doBy 4.7.2                               [installed binary]
+#16 334.1                                                                                 [32m✔[0m leafem 0.2.5                             [installed binary]
+#16 341.1                                                                                 [32m✔[0m bestNormalize 1.9.2                      [installed binary]
+#16 343.6                                                                                 [32m✔[0m caret 7.1-0                              [installed binary]
+#16 346.9                                                                                 [32m✔[0m pbkrtest 0.5.5                           [installed binary]
+#16 349.2                                                                                 [32m✔[0m mapview 2.11.4                           [installed binary]
+#16 358.2                                                                                 [32m✔[0m car 3.1-5                                [installed binary]
+#16 358.5                                                                                 [32m✔[0m rstatix 1.1.0                            [installed binary]
+#16 359.4                                                                                 [32m✔[0m ggpubr 1.0.0                             [installed binary]
+#16 361.1   (246/248) Installing: haven                                                     (246/248) Installing: haven                                                                                                                                   [32m✔[0m haven 2.5.5                              [built from source in 1.1m]
+#16 361.1                                                                                 [32m✔[0m aweSOM 1.3                               [installed binary]
+#16 361.9 Successfully installed 248 packages in 350 seconds.
+#16 361.9 [?25h
+#16 362.1 The following loaded package(s) have been updated:
+#16 362.1 - renv
+#16 362.1 Restart your R session to use the new versions.
+#16 362.1 
+#16 362.4 Warning messages:
+#16 362.4 1: In file.rename(target, file.path(trash, basename(target))) :
+#16 362.4   cannot rename file '/usr/local/lib/R/site-library/renv' to '/usr/local/lib/R/site-library/renv-trash-72a6163fb/renv', reason 'Invalid cross-device link'
+#16 362.4 2: In file.rename(target, file.path(trash, basename(target))) :
+#16 362.4   cannot rename file '/usr/local/lib/R/site-library/vctrs' to '/usr/local/lib/R/site-library/renv-trash-72a6163fb/vctrs', reason 'Invalid cross-device link'
+#16 362.4 > 
+#16 DONE 362.5s
+
+#17 [jupyter stage-0 12/15] COPY download_fdat.py /tmp/download_fdat.py
+#17 DONE 0.2s
+
+#18 [rstudio stage-0 13/15] RUN mkdir -p /home/rstudio/project/analysis/data     && if [ "1" = "1" ]; then          python3 /tmp/download_fdat_raw_derived.py --out /home/rstudio/project/analysis/data          && rm -f /home/rstudio/project/analysis/data/*.zip ;        else          echo "DOWNLOAD_DATA=1: data download skipped (add the data manually in analysis/data)" ;        fi
+#18 0.236 python3: can't open file '/tmp/download_fdat_raw_derived.py': [Errno 2] No such file or directory
+#18 ERROR: process "/bin/sh -c mkdir -p /home/rstudio/project/analysis/data     && if [ \"$DOWNLOAD_DATA\" = \"1\" ]; then          python3 /tmp/download_fdat_raw_derived.py --out /home/rstudio/project/analysis/data          && rm -f /home/rstudio/project/analysis/data/*.zip ;        else          echo \"DOWNLOAD_DATA=$DOWNLOAD_DATA: data download skipped (add the data manually in analysis/data)\" ;        fi" did not complete successfully: exit code: 2
+------
+ > [jupyter stage-0 13/15] RUN mkdir -p /home/rstudio/project/analysis/data     && if [ "1" = "1" ]; then          python3 /tmp/download_fdat_raw_derived.py --out /home/rstudio/project/analysis/data          && rm -f /home/rstudio/project/analysis/data/*.zip ;        else          echo "DOWNLOAD_DATA=1: data download skipped (add the data manually in analysis/data)" ;        fi:
+0.236 python3: can't open file '/tmp/download_fdat_raw_derived.py': [Errno 2] No such file or directory
+------
+Dockerfile:91
+
+--------------------
+
+  90 |     COPY download_fdat.py /tmp/download_fdat.py
+
+  91 | >>> RUN mkdir -p /home/rstudio/project/analysis/data \
+
+  92 | >>>     && if [ "$DOWNLOAD_DATA" = "1" ]; then \
+
+  93 | >>>          python3 /tmp/download_fdat_raw_derived.py --out /home/rstudio/project/analysis/data \
+
+  94 | >>>          && rm -f /home/rstudio/project/analysis/data/*.zip ; \
+
+  95 | >>>        else \
+
+  96 | >>>          echo "DOWNLOAD_DATA=$DOWNLOAD_DATA: data download skipped (add the data manually in analysis/data)" ; \
+
+  97 | >>>        fi
+
+  98 |     
+
+--------------------
+
+target rstudio: failed to solve: process "/bin/sh -c mkdir -p /home/rstudio/project/analysis/data     && if [ \"$DOWNLOAD_DATA\" = \"1\" ]; then          python3 /tmp/download_fdat_raw_derived.py --out /home/rstudio/project/analysis/data          && rm -f /home/rstudio/project/analysis/data/*.zip ;        else          echo \"DOWNLOAD_DATA=$DOWNLOAD_DATA: data download skipped (add the data manually in analysis/data)\" ;        fi" did not complete successfully: exit code: 2
+

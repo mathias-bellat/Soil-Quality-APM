@@ -1,0 +1,685 @@
+---
+title: "Do you like soil? Effects of soil attractiveness on settlement patterns from the Bronze Age to the Iron Age in northern Mesopotamia"
+author:
+  - name: Mathias Bellat
+    correspondence: "yes"
+    email: mathias.archaeology@gmail.com
+    orcid: 0000-0003-0319-1562
+    institute:
+      - "CRC 1070 “ResourceCultures”, University of Tübingen, Tübingen, Germany"
+      - "Department of Geosciences, Working Group of Soil Science and Geomorphology, University of Tübingen, Tübingen, Germany"
+  - Paola Sconzo:
+      orcid: 0000-0002-4818-9899
+      institute:
+        - "Department of Culture and Society, University of Palermo, Palermo, Italy"
+  - Ofelia Tychon:
+      orcid: 0009-0005-3364-4333  
+      institute:
+        - "Institute of Archaeology, University College London, London, Great-Britain"
+  - Edward Leland:
+      institute: 
+        - "Kathleen Babinaux Blanco Public Policy Center, University of Louisiana at Lafayette, Lafayette, Lousiana, U.S.A."
+  - Benjamin Glissmann:
+      institute:
+        - "CRC 1070 “ResourceCultures”, University of Tübingen, Tübingen, Germany"
+        - "Institute for Ancient Near Eastern Studies (IANES), University of Tübingen, Tübingen, Germany"
+  - Ruhollah Tagizadeh-Mehrjardi:
+      orcid: 0000-0002-4620-6624
+      institute:
+          - "Yara International"
+          - "CRC 1070 “ResourceCultures”, University of Tübingen, Tübingen, Germany"
+          - "Department of Geosciences, Working Group of Soil Science and Geomorphology, University of Tübingen, Tübingen, Germany"
+  - Kamal Nabiollahi:
+      orcid: 0000-0001-8616-6084
+      institute:
+        - "Department of Geosciences, Working Group of Soil Science and Geomorphology, University of Tübingen, Tübingen, Germany"
+  - Bekas Brifkany:
+      institute:
+        - "Dohuk Directorate of Antiquities and Heritages, Dohuk, Iraq"
+  - Peter Pfälzner:
+      institute:
+        - "CRC 1070 “ResourceCultures”, University of Tübingen, Tübingen, Germany"
+        - "Institute for Ancient Near Eastern Studies (IANES), University of Tübingen, Tübingen, Germany"
+  - Thomas Scholten:
+      orcid: 0000-0002-4875-2602
+      institute:
+        - "CRC 1070 “ResourceCultures”, University of Tübingen, Tübingen, Germany"
+        - "Department of Geosciences, Working Group of Soil Science and Geomorphology, University of Tübingen, Tübingen, Germany"
+        - "DFG Cluster of Excellence “Machine Learning New Perspectives for Science”, University of Tübingen, Tübingen Germany"
+      
+title-block-published: "Last updated"  
+date: now
+date-format: long
+format: 
+  docx:
+    output-file: Do_you_like_soil_V.1.0.0.docx
+    reference-doc: "templates/template.docx" # Insert path for the DOCX file
+execute:
+  echo: true
+  warning: false
+  message: false
+  comment: "#>"
+  fig-path: "../figures/"
+  fig-dpi: 300
+filters:
+  - templates/scholarly-metadata.lua
+  - templates/author-info-blocks.lua
+  - templates/pagebreak.lua
+bibliography: references.bib
+csl: "templates/journal-of-archaeological-science.csl" # Insert path for the bib-style
+abstract: |
+       The spatial dynamics of human societies are closely linked to environmental conditions, with soils playing a central role in shaping agricultural potential, land-use strategies and cultural practices. While fertile soils support crop production, poorly developed soils constrain settlement opportunities. Despite their importance, the role of soils - particularly palaeosols - in structuring large-scale settlement dynamics through time remains poorly understood. This study investigates the relationship between human settlement and soil properties across four periods spanning the late Early Bronze Age (2,600 BCE) to the end of the Iron Age (330 BCE) in northern Mesopotamia (Kurdistan Region, Iraq). Using a machine-learning approach based on MaxEnt modelling, we developed archaeological predictive models integrating 21 environmental and anthropogenic variables. Model outputs were compared with statistical analyses and complementary machine-learning methods (SOM and SHAP) to assess variable influence on site presence or absence. Results show that soil factors associated with long-term pedogenetic processes are positively correlated with settlement presence (odds-ratio = 1.22), whereas short-term soil indices exhibit negative relationships (odds-ratios = 0.23, 0.41). Moreover, accessibility-related factors, particularly proximity to water sources and network connectivity, emerge as dominant drivers of site location. Overall, this study demonstrates the value of multimethod approaches, integrating predictive modelling, statistical testing, and explainable machine learning to disentangle the respective roles of environmental and socio-spatial factors in shaping past settlement dynamics.
+keywords: |
+  Southwestern Asia; settlement patterns; soil quality index; archaeological predictive modeling; palaeosol; soil properties; machine learning; landscape archaeology
+highlights: |
+  - First quantitative study on soil properties with archaeological dimension.
+  - Correlation between soil quality (long-lasting properties) and settlements.
+  - No major shift in soil resource strategies from the late Early Bronze Age to the Iron Age.
+  - A newly developed multimethod strategy strengthens the hypothesis.
+---
+
+<!-- This is the format for text comments that will be ignored during renderings. Do not put R code in these comments because it will not be ignored. -->
+
+<!-- With the following code you can access and display values from the yml header above. -->
+
+Keywords: `r rmarkdown::metadata$keywords`
+
+Highlights: `r rmarkdown::metadata$highlights`
+
+<!-- The actual document text starts here: -->
+
+\newpage
+
+
+# Introduction {#sec-intro}
+
+Investigating the spatial dynamics of past human societies provides valuable insights into their social organisation, interactions with the environment, and cultural practices [@adams_land_1965; @adams_heartland_1981; @wilkinson_landscape_2005, also see, @altschul_fostering_2017; @kintigh_grand_2014]. Spatial organisation results from the interplay between environmental constraints, socio-political dynamics, and individual decision-making processes, which are often difficult to disentangle from the archaeological record [@tenu_building_2015; @lawrence_collapse_2021; @sinha_role_2019; @thareani_expelled_2019]. These spatial arrangements are often referred to as settlement patterns [@chang_settlement_1968; @willey_prehistoric_1953], raising a fundamental archaeological question: "*Why [did] populations locate [their] sites where they did?*" [@kvamme_analysing_2020, p. 213]. Addressing this question requires identifying the environmental and social factors that influenced settlement location and determining how their relative importance varied across space and time.
+
+Among environmental factors, soils play a key role as an interface between human societies and their landscape [@butzer_environmental_2005; @brevik_soils_2018]. Some soil properties evolve over long timescales [*e.g.* texture, carbonate content, @jenny_hans_factors_1941, pp. 41-43, Fig. 24], whereas others are highly dynamic [*e.g.* organic matter, pH, @altaweel_simulating_2013; @grieve_human_2001], and can also be enhanced by anthropogenic action [*e.g* manuring, @jones_why_2012]. This temporal variability complicates the use of modern soil data to reconstruct the environmental conditions that were relevant to past settlement decisions.
+
+Despite advances in palaeoenvironmental reconstruction and spatial modelling [@brouwer_burg_reconstructing_2013; @castiello_space_2022; @holliday_paleoenvironmental_2024], the contribution of soil properties to settlement dynamics has rarely been evaluated through explicit, multivariate quantitative frameworks at regional scales, particularly across long-term archaeological sequences. As a result, it remains difficult to determine whether settlements preferentially occupied areas characterised by particular soil properties, which soil characteristics were most relevant to settlement location, and whether their importance changed through time. Addressing these questions requires an approach capable of integrating multiple soil proxies while accounting for their different temporal characteristics and their interaction with other environmental variables.
+
+These questions are particularly relevant in regions such as northern Mesopotamia, where long-term interactions between human societies and landscapes have strongly influenced settlement trajectories and socio-political developments [@wilkinson_archaeological_2003; @wilkinson_landscape_2005; @altaweel_investigating_2008]. From the beginning of the Bronze Age until the end of the Iron Age (3,000 - 330 BCE), Northern Mesopotamia experienced a succession of political entities and territorial organisation systems [@akkermans_archaeology_2003], accompanied by diverse subsistence strategies and settlement patterns [@altaweel_investigating_2008; @fales_rural_1990; @mccorriston_spatial_2002; @wilkinson_development_1990; @wilkinson_settlement_2000; @wilkinson_landscape_2005; @yahambaram_exploring_2018]. In this context, it remains unclear whether shifts in subsistence strategies and settlement organisation across the Bronze and Iron Ages were accompanied by corresponding changes in soil-based site selection or not. By relating soils to their local social contexts, this long-term sequence provides a unique opportunity to examine how soil-based site selection varied over time and to address this question empirically 
+
+Three main questions emerge from these observations. First, to what extent did soil attractiveness influence settlement establishment in northern Mesopotamia, and does this influence vary spatially across the study area? Second, did the contribution of soil properties to settlement location change between the late Early Bronze Age and the end of the Iron Age (2,600 - 330 BCE)? Third, do long-term and short-term soil properties present a similar interest for settlement location, or does their relative importance differ?
+
+Recent methodological developments in computational archaeology, driven by the "*data deluge*" [@bevan_data_2015] and advances in machine learning [@bellat_machine_2025; @bickler_machine_2021], provide new opportunities to address these questions quantitatively. Archaeological predictive modelling offers a comprehensive and transparent framework for analysing multiple spatial variables simultaneously [@bellat_comparative_2026; @kvamme_analysing_2020]. In this context, integrating qualitative and quantitative soil proxies makes it possible to construct spatially explicit measures of soil attractiveness, while targeted statistical approaches [@hodder_spatial_1976; @leroy_sciences_2025; @orton_mathematics_1980] can be used to evaluate their association with settlement location. Explainable artificial intelligence techniques [@fan_settlement_2025; @li_gis_2024] further provide a means of identifying which environmental and soil variables contribute most strongly to model predictions and of assessing whether their relative importance varies across periods. Together, these approaches provide an interpretable and reproducible framework for quantifying the contribution of soils to settlement dynamics while distinguishing between different temporal dimensions of soil variability.
+
+To address these questions, this article pursues two complementary objectives: (1) to develop a multimethod framework integrating qualitative and quantitative soil proxies adapted for archaeological applications, and (2) to investigate the role of soil attractiveness in settlement establishment from the late Early Bronze Age to the end of the Iron Age (2,600 - 330 BCE) in northern Mesopotamia. Particular emphasis is placed on the contribution of long-term versus short-term soil properties and on the broader implications for environment-human interactions within the northern Mesopotamia context.
+
+# Research Background
+
+## Environment-human systems and spatial modelling {#sec-CST}
+
+Environment-human interactions can be understood as complex systems characterised by non-linear dynamics and multiple interacting factors [@james_soils_2021]. Approaches such as Complex Systems Theory [CST, @steward_function_1938] and Complex Adaptive Systems (CAS) conceptualise societies and landscapes as interconnected entities evolving through feedback processes and emergent properties [@davis_past_2024; @sikk_framing_2024]. These frameworks provide a useful perspective for analysing settlement patterns as the outcome of dynamic interactions between environmental constraints, human behaviour, socio-political organisation, and the temporal scale (@fig-schema).
+
+CAS and CST approaches have long remained limited by methodological and computational constraints, particularly regarding the analysis of multivariate spatial data [@bentley_complexity_2007; @davis_past_2024]. However, new quantitative spatial modelling approaches have progressively been integrated into this theoretical framework in the past decades. Among them, Archaeological Predictive Models (APMs) estimate the probability of site occurrence based on known locations and environmental variables [@judge_quantifying_1988; @kvamme_analysing_2020; @verhagen_integrating_2012]. Originally derived from ecological niche modelling [@peterson_species_2012; @vignoles_guide_2022], APMs allow the extrapolation of point-based archaeological data into continuous spatial representations, bridging the gap between local observations and regional-scale interpretations [@shin_scale_2020]. In this study the concept of site [@mccoy_site_2020], often debated, refers to *the preserved locations where human activities have occurred* and, more specifically to *perennial sedentary installations*. 
+
+Rather than opposing inductive (data-driven) and deductive (theory-driven) approaches, recent perspectives emphasize their complementarity within integrated analytical frameworks [@bellat_comparative_2026; @huggett_is_2020; @radford_theory_2020]. In this context, modelling approaches such as APMs can be considered as operational tools for testing hypotheses derived from complex systems theory, as: "*the potential to integrate culture history, processualism, and post-processualism lies in the study of complexity and complex systems*" [@bentley_complexity_2007, p. 245].
+
+![Environment-human complex system adaptation within a theoretical application. This figure is based on Fig. 2 from @sikk_framing_2024, with the temporal variable added by the authors. Figure created using *QGIS 3.44* and *Inkscape*.](./images/Schema.png){#fig-schema fig-env="figure" fig-align="center"}
+
+
+## Soil as a proxy for settlement pattern
+
+Beyond their stratigraphic significance [@mandel_use_2001], soils also constitute valuable proxies for reconstructing past environments and land-use strategies [@henkner_archaeopedology_2017]. Long known for influencing settlement location [@gallant_background_1986, p. 404], Warren et al. defined two complementary mechanisms of soils on settlement pattern: "*regional distributions of soil characteristics can be useful for interpreting distributions of human settlement because (1) the process of soil formation is influenced by environmental factors that often leave distinguishable traces in soils, and (2) human settlement patterns are often influenced by these same environmental factors*" [@warren_soils_1982, p. 47].
+
+While early studies highlighted the relationship between soils and settlement distribution, more recent research has explored soil-landscape co-evolution [@van_der_meij_modeling_2020; @van_der_meij_evolutionary_2022] and the potential for quantitative modelling of soil properties [@mcbratney_digital_2003]. These developments have opened new perspectives for regional-scale palaeolandscape reconstruction. Within this perspective, the concept of palaeosol - discussed further below - refers to: "*a soil formed on a landscape of the past or under an environment of the past*" [@holliday_soils_2004, p. 871].
+
+A key issue, however, lies in the selection of relevant soil attributes. Many commonly used indicators (*e.g.* organic matter, pH) are highly dynamic and may not be suitable for long-term analyses [@grieve_human_2001]. Greater emphasis should therefore be placed on more stable properties reflecting long-term pedogenetic processes, such as soil texture, carbonate content, or water availability [@jenny_hans_factors_1941, pp. 41–43, Fig. 24].
+
+In this context, the concept of soil *quality* provides a useful framework for translating soil properties into functional indicators relevant to human activities. Although often developed for agricultural purposes [@bunemann_soil_2018; @sojka_reservations_1999], such indices can be adapted to archaeological questions, provided that their temporal variability and underlying assumptions are carefully considered.
+
+![Location of the study area in northern Mesopotamia (*NaturalEarth*). Figure created using *QGIS 3.44* and *Inkscape*.](./images/Figure_map_globale.png){#fig-mesopotamia fig-env="figure" fig-align="center"}
+
+# Material and methods
+
+## Survey area and settlement data
+
+Settlement data used in this study derive from the EHAS survey (Eastern Habur Archaeological Survey, @fig-mesopotamia, @fig-EHAS) conducted between 2013 and 2019 by the University of Tübingen (P. Sconzo, field director and P. Pfälzner, project director) in collaboration with the Duhok Directorate of Antiquities (H.A. Qasim and B. Brifkany) in the Duhok Governorate (*Parêzgeha Dihok*). This systematic survey [@pfalzner_first_2015; @pfalzner_eastern_2016] recorded archaeological sites and artefact scatters through a combination of pedestrian survey, and remote sensing (including modern imagery and declassified CORONA and HEXAGON satellite images).
+
+Although the diachronic scope of the survey spans from the Palaeolithic to the Ottoman period, this study focuses exclusively on the Bronze and Iron Ages, as these periods present a particular interest, regarding the development of regional form of highly connected and centralised societies (see @sec-intro). Chronological frameworks in northern Mesopotamia, particularly for the Tigridian region, remain subject to ongoing debate, especially concerning the end of the Chalcolithic and the Bronze Age [@boaretto_radiocarbon_2019; @pfalzner_akkadian_2021; @puljiz_mittani_2025; @rova_conclusions_2019]. To ensure consistency, the temporal scope of this study is restricted to the period between 2,600 and 330 BCE ([Table 1](#tab-chrono), @fig-chrono), divided into four phases: the later part of the Early Bronze Age (**EBA late**, 2,600 - 2,000 BCE), Middle Bronze Age (**MBA**, 2,000 - 1,550 BCE), Late Bronze Age (**LBA**, 1,550 - 1,200 BCE), and Iron Age (**IA**, 1,200 - 330 BCE). The Ninevite 5 period, included in the first half of the Early Bronze Age, was removed to narrow the analysis to a shorter time period and a more homogeneous corpus. Moreover, @soriano-elias_maximum_2025 recently provided a detailed analysis of this period for Iraqi Kurdistan, adopting new computational methods. Site chronologies are primarily based on cermarics typochronology, in addition to absolute datings (~14~C) from a few sites, including Bassetki [@pfalzner_akkadian_2021], Muqable [@puljiz_mittani_2025], and Kemune [@puljiz_new_2019], where detailed stratified sequences have been established.
+
+![Map of the EAHS survey in zones A, B and C Pfälzner and Sconzo [-@pfalzner_first_2015; -@pfalzner_eastern_2016]. Sites from other neighbouring surveys have been added. **NJS** for Northern Jazira survey @wilkinson_north_1995 **TEARP** for Tigris Euphrates Archaeological Reconnaissance Project @algaze_tigris-euphrates_2012; **LoNAP** for Land of Nineveh Archaeological Project @bonacossi_landscape_2015; **ASDJRS** as Archaeological Site Dataset for the Jazira Region of Syria @mathys_archaeological_2017; Mosul Dam reservoir survey: @sconzo_settlement_2020. Figure created using *QGIS 3.44* and *Inkscape*.](./images/Multi-sites.png){#fig-EHAS fig-env="figure" fig-align="center"}
+
+Additional exclusion criteria were applied to ensure dataset consistency. Only data from survey zones A, B, and C - located within the Simele (*Sêmêl*) and Zakho (*Zaxo*) districts - were retained, as these zones exhibit strong settlement dynamics linked to the Tigris (*Dîcle*), or the Eastern Habur, and a relatively dense settlement network. In contrast, zones D and E [@pfalzner_first_2015, pp. 98-100], situated in the Zagros foothills and mountains near the UZGAR project region [@kolinski_archaeological_2018; @kolinski_area_2024], are characterised by mountainous environments, less developed soils, and lower settlement density. Furthermore, only perennial sedentary sites were included, while 'artifact scatter sites' were excluded in order to focus on long-term settlement dynamics in the landscape.
+
+![Comparative chronological chart. We used EHAS chronology; Early Middle Tigridan chronology @pfalzner_akkadian_2021 [fig. 47]; ARCANE chronology for Tigridian @boaretto_radiocarbon_2019; Jezirah @lebeau_associated_2011; Southern Mesopotamia @wilkinson_archaeological_2003; and both Bassetki [@pfalzner_akkadian_2021, fig. 4] and Muqable phases [@puljiz_mittani_2025, fig. 3]. Figure created using *Inkscape*.](./images/Chronology_chart.png){#fig-chrono fig-env="figure" fig-align="center"}
+
+::: {#tab-chrono}
+| Name of the period    | Dates (BCE)   | EHAS periods                                            |
+|:-----------------------|:-------------:|:---------------------------------------------------------|
+| Early Bronze Age (EBA late)  | 2,600 - 2,000 | EHAS 7 (Middle/Late 3^rd^ millennium)                     |
+| Middle Bronze Age (MBA) | 2,000 - 1,550 | EHAS 8 (Old Babylonian)                                   |
+| Late Bronze Age (LBA)   | 1,550 - 1,300 | EHAS 9 (Mittani); EHAS 10 (Middle Assyrian)                |
+| Iron Age (IA)          | 1,300 - 330   | EHAS 11 (Neo-Assyrian); EHAS 12 (Post-Assyrian/Achaemenid) |
+
+Table 1: Studied periods.
+:::
+
+This selection results in a dataset of **214** sites ([Table 2](#tab-sites)), distributed over a total study area of 2,273 km^2^. The dataset shows a strong degree of continuity in site occupation, many sites being reoccupied across the successive periods, with the exception of the LBA phase, with a lower number of sites. Spatially, settlement distribution varies across the study area (@fig-multi-sites). The Selevani Plain (more broadly zones A \& B) appears consistently occupied throughout all periods, whereas the Zakho Plain (eastern par of the larger Zakho-Cizre-Silopi Plain) and the Eastern Khabur (*Xabûr*) Valley (zone C) display more intermittent occupation. Within Zone C, two main clusters are observed during the MBA and IA periods. The first, located in the western part of zone C, near Zakho, may extend further west when incorporating data from the Tigris-Euphrates Archaeological Reconnaissance Project [@algaze_tigris-euphrates_2012]. The second is situated in the eastern part of Zone C, along the valley and flanking hills of the Eastern Khabur. It should be noted that survey coverage in mountainous zones remained limited due to political and security constraints [@ertan_turkey_2022; @iraqi_kurdistan_mine_action_agency_ikmaa_2017].
+
+::: {#tab-site}
+|                                                   |  EBA late   |  MBA   |  LBA   |  IA   |
+|:-------------:|:-------------:|:-------------:|:-------------:|:-------------:|
+|                  Number of sites                  |  81   |  152  |  52   |  139  |
+|               Aggregate surface of sites (ha)               | 316.9 |  515  | 240.6 | 513.9 |
+| Aggregated surface of sites (%) from previous era reoccupied | 77.3  | 85.7  | 41.36 | 89.2  |
+| Number of sites (%) from previous era reoccupied  | 68.42 | 76.54 | 26.49 |  75   |
+
+Table 2: Occupation, reoccupation and continuity in settlements.
+:::
+
+If chronological consistency is often a common issue for settlement pattern analysis [@orton_covering_2000; @wilshusen_archaeological_2016], EHAS dataset can be considered relatively consistent due to the continuity of survey protocols and surveyors throughout the duration of the EHAS project.
+
+![Map of the sites from the EHAS survey used in study for each periods. Figure created using *QGIS 3.44* and *Inkscape*.](./images/Mutli-periods.png){#fig-multi-sites fig-env="figure" fig-align="center"}
+
+
+## Covariates used
+
+Traditional multivariate approaches and archaeological predictive modelling rely on a combination of "cultural" and "environmental" variables to identify potential settlement patterns [@kvamme_analysing_2020; @wang_predictive_2025]. However, predictive approaches in archaeology have been subject to substantial criticism [@wheatley_making_2004], particularly regarding the selection and interpretation of covariates. Three key issues must therefore be considered. First, care must be taken to avoid a purely data-driven approach. Theoretical frameworks both precede and guide modelling processes, and results must be interpreted within these frameworks [@bellat_comparative_2026; @radford_theory_2020]. Consequently, covariates should be selected in accordance with the research question, in this case, the role of soils in settlement location. Second, the inherent temporal dimension of archaeology requires the use of proxies to reconstruct past environments. This gap should be addressed - whenever possible - through palaeoenvironmental reconstruction. As noted by Kvamme: "*any paleoenvironmental reconstruction, however imperfect, is preferable to relying solely on present-day data*" [@kvamme_there_2006, p.19]. Third, the use of anthropogenic variables requires particular caution. Although not always explicitly discussed in the literature [@wheatley_making_2004], we observe a potential circularity effect when incorporating variables directly derived from known site distributions (e.g. distance to site clusters or to sites from previous periods). Such variables may artificially reinforce existing spatial patterns rather than explain them.
+
+All the **21** presented covariates are freely accessible *via* an API or on specific repositories ([Table 3](#tab-cov), [@fig-soils]). The details on the access process are provided in supplementary material file. Covariates have a spatial resolution of 25 m per tiles once resized.
+
+::: {#tab-cov}
+| **Data** | **Variable** | **Type** | **Resolution** | **Time period** | **Source** |
+|:----------:|:----------:|:----------:|:----------:|:----------:|:-------------:|
+| Anthropogenic | Distance to Road | Cont. | NA | 2000 - 1550 BCE | [@pfalzner_geschichte_2020, p.389] |
+| Surface | Geology | Disc. | 1:200 000 | 1995 - 2007 | [@al-mousawi_geological_2007; @sissakian_geological_1995] |
+|  | Geomorphology | Disc. | 1:200 000 | 2021 | [@forti_geomorphology_2021] |
+| Vegetation | Oak Suitability | Disc. | 25 | 2600 - 301 BCE | Mathias Bellat (This study) |
+|  | NDVI | Cont. | 25 | 2021 - 2022 | [@esa_sentinel-2_2022] |
+| Water | NDWI | Cont. | 25 | 2021 - 2022 | [@esa_sentinel-2_2022] |
+|  | Geohydrology | Disc. | 1:8 000 000 | 1990 | [@scholer_ii_1990] |
+|  | Distance to water | Cont. | NA | 2016 -2019 | Paola Sconzo (This study) |
+| Terrain | DEM | Cont. | 30 | 2011 - 2015 | [@esa_copernicus_2022] |
+|  | TWI | Cont. | 30 | 2011 - 2015 | [@esa_copernicus_2022] |
+|  | MrVBF | Cont. | 30 | 2011 - 2015 | [@esa_copernicus_2022] |
+|  | Aspect | Cont. | 30 | 2011 - 2015 | [@esa_copernicus_2022] |
+|  | Slope | Cont. | 30 | 2011 - 2015 | [@esa_copernicus_2022] |
+|  | TPI | Cont. | 30 | 2011 - 2015 | [@esa_copernicus_2022] |
+| Soil | *Î*~prod~ actual | Cont. | 25 | 2022 - 2023 | Mathias Bellat (This study) |
+|  | *I*~prod~ potential | Cont. | 25 | 2022 - 2023 | Mathias Bellat (This study) |
+|  | SQI | Cont. | 25 | 2022 - 2023 | Mathias Bellat |
+|  | Soil depth | Cont. | 25 | 2022 - 2023 | [@bellat_material_2026] |
+|  | Palaeosol | Disc. | 25 | 2600 - 301 BCE | Mathias Bellat (This study) |
+| Climate | Palaeo-temperatures | Cont. | 1000 | 2600 - 301 BCE | [@karger_chelsa-trace21k_2023] |
+|  | Palaeo-preciptiations | Cont. | 1000 | 2600 - 301 BCE | [@karger_chelsa-trace21k_2023] |
+
+Table 3: Covariates used in the study. **Cont.**: Continuous data; **Disc.**: Discrete data; **NDVI**: Normalized difference vegetation index; **NDWI**: Normalized difference water index; **DEM**: Digital elevation model; **TWI**: Topographic wetness index; **MrVBF**: Multi-resolution index for valley bottom flatness; **TPI**: Topographic position index; **SQI**: Soil quality index.
+:::
+
+### Soil indices
+
+We developed four different soil indices based on three distinct methods ([@fig-soils; @fig-workflow]). Two of these methods are based in indices with a quantitative value comprised between 0 and 1, while the palaeosol is a discrete classification of soil classes. Previous studies also relied on soil information to analyse settlement patterns but mainly soil classification based on modern observations [@nicu_gis-based_2019; @wang_predictive_2025].
+
+![Soil covariates, palaeosol of the Early Bronze Age period. Figure created using `R 4.6.2` and *Inkscape*.](./images/soils_map.png){#fig-soils fig-env="figure" fig-align="center"}
+
+#### Palaeosol maping
+
+Soil classification can be considered as qualitative information reflecting soil quality and productivity [@bunemann_soil_2018]. To account for past climatic conditions (2,600 - 330 BCE), we developed a palaeosol predictive model (PPM) based on a machine learning approach [@bellat_palaeosol_nodate]. Using modern soil observations [@bellat_soil_2026] based on the IUSS classification system [@iuss_working_group_wrb_world_2022], 3 000 samples were selected using a conditioned Latin Hypercube Sampling [cLHS, @minasny_conditioned_2006]. Environmental variables used for the model included the nineteen CHELSA bioclimatic variables [@karger_chelsa-trace21k_2023] and a DEM [@esa_copernicus_2022]. A recursive feature elimination [RFE, @guyon_gene_2002] was used to limit auto-correlation and reduced predictors to ten variables. A Random Forest model [@breiman_random_2001], implemented with the `caret` package [@kuhn_caret_2019], was trained on 80% of the data. This algorithm is particularly well suited for multi-class classification problems and relies on an ensemble of decision trees [@taghizadeh-mehrjardi_digital_2014]. The model achieved an accuracy of 85.94% and an F1-score of 91.94%, and was used to predict palaeosol classes for each chronological period. All computations were performed in `R` [@r_core_team_introduction_2024], with a total processing time of approximately 1:30 hours.
+
+#### Iprod indices
+
+The *I*~prod~ soil index was developed by @vogel_quantitative_2019 as a quantitative function integrating both the current (*Î*~prod~ actual) and potential (*I*~prod~ potential) states of soils. The potential index ([Equation 1](#eq-Iprod-pot)) is primarily derived from long-term soil properties - mainly texture and water-retention capacity - whereas the actual index ([Equation 2](#eq-Iprod-act)) incorporates more dynamic soil components, such as pH and soil organic carbon. Soil parameter values were derived from @bellat_material_2026, and the German soil classification system was used as a reference framework for their characterisation [@ad-hoc-arbeitsgruppe_bodenkundliche_2024]. Bulk density was estimated using a pedotransfer function based on @sevastas_predicting_2018. All computations were performed in the `R` environment [@r_core_team_introduction_2024], using the `soiltexture` package [@moeys_soiltexture_2024], with a total computational time of approximately 4:30 hours. Full methodological details are provided in the supplementary material, along with the associated code.
+
+::: {#eq-Iprod-pot}
+$$
+I_{\mathrm{prod}} = f(I_{\mathrm{soil}},I_{\mathrm{water}},I_{\mathrm{energy}})
+$$
+
+Equation 1: *I*~prod~ potential index based on @vogel_quantitative_2019 [Eq. 1]. With $I_{\mathrm{water}}$ as local water deficit, $I_{\mathrm{soil}}$ as a function of soil texture and root spacing, and $I_{\mathrm{energy}}$ for photosynthesis energy.
+:::
+
+::: {#eq-Iprod-act}
+$$
+\mathit{Î}_{\mathrm{prod,i}} = \bar{x}_{harm}(I_{\mathrm{Clay/SOC}},\mathit{I}_{\mathrm{\rho b}},\mathit{I}_{\mathrm{pH}},\mathit{I}_{\mathrm{CaCO_3}})
+$$
+
+Equation 2: *Î*~prod~ actual index based on @vogel_quantitative_2019 [Eq. 6]. With $_i$ the actual soil layer, $I_{\mathrm{Clay/SOC}}$ for clay/soil organic carbon ratio, $I_{\mathrm{\rho b}}$ bulk density ratio, $I_{\mathrm{pH}}$ for the pH ration, and $I_{\mathrm{CaCO_3}}$ for the calcium carbonate ratio.
+:::
+
+#### Soil quality index (SQI)
+
+The second qualitative soil index, the Soil Quality Index (SQI), is based on @nabiollahi_assessing_2018. This index primarily reflects the influence of terrain and slope on soil erosion and overall soil quality, processes that are particularly significant in steep and arid environments such as western Iran and the Kurdistan Region of Iraq. The SQI follows a linear scoring system ranging from 0 to 1, applied to selected soil properties based on known literature in comparable climatic contexts [cf. @nabiollahi_assessing_2018; see also @umer_effect_2020 for CaCO~3~]. The final SQI score was calculated as the mean of thirteen individual soil property scores ([Equation 3](#eq-SQI)). In addition, pedotransfer functions from @khaledian_modeling_2017 and @vaezi_developing_2016 were used to estimate cation exchange capacity (CEC) and soil erodibility (SE), respectively. All computations were performed in the `R` environment [@r_core_team_introduction_2024], with an estimated total processing time of approximately 30 minutes. All the detailed scores function are provided in the supplementary material.
+
+::: {#eq-SQI}
+$$
+\begin{aligned}
+SQI_{\mathrm{score}} = \bar{x}(&pH_{\mathrm{score}},\mathit{CaCO_3}_{\mathrm{score}},\mathit{N_t}_{\mathrm{score}},\mathit{C_t}_{\mathrm{score}},\mathit{SOC}_{\mathrm{score}},\mathit{Sand}_{\mathrm{score}},\\
+&Clay_{\mathrm{score}},\mathit{MWD}_{\mathrm{score}},\mathit{EC}_{\mathrm{score}},\mathit{Bulk}_{\mathrm{score}},\mathit{SE}_{\mathrm{score}},\mathit{CEC}_{\mathrm{score}})
+\end{aligned}
+$$
+
+
+Equation 3: Soil quality index score from @nabiollahi_assessing_2018. With N~t~ for total nitrogen; C~t~ for total carbon; SOC for soil organic carbon; MWD for mean weight diameter of the texture particles and EC for electro-conductivity.
+:::
+
+### Other variables
+
+While this study focuses on soil influence on settlement patterns, additional variables were included to contextualise their relative importance within the broader landscape. In total, sixteen additional environmental variables and one anthropogenic variable were considered:
+
+- **Anthropogenic.** A single variable-distance to roads-was retained to account for network connectivity influencing settlement organisation [@pris_filling_2025]. It is based on a reconstructed route corresponding to the hypothesised trade road - based on textual evidence - linking Assur to Anatolia during the Middle Bronze [@pfalzner_geschichte_2020, p. 389].
+
+- **Surface.** Geological and geomorphological characteristics were represented using lithostratigraphic units [@al-mousawi_geological_2007; @sissakian_geological_1995] and a geomorphon classification [@forti_geomorphology_2021], acting as proxies for landscape constraints and resource availability.
+
+- **Vegetation.** Vegetation was assessed using the normalised difference vegetation index (NDVI), complemented by an oak suitability index for *Quercus brantii*, modelled from ecological requirements under past climatic conditions [@bordbar_impact_2010; @el-moslimany_ecology_1986; @guest_flora_1966; @haghiyan_effects_2018; @zohary_geobotanical_1973]. This species, widely distributed in the region [@zohary_geobotanical_1973], was used for construction and fuel, also less commonly in Northern Mesopotamia [@deckers_fuel_2025].
+
+- **Water.** Water availability was characterised using normalised difference water index (NDWI), a hydrogeological aquifer map [@scholer_ii_1990], and distance to rivers derived from field observations, including both perennial and seasonal *wādī* systems. This resource is major driver for human installation, especially for aridic and semi-aridic conditions [@wang_predictive_2025; @yaworsky_advancing_2020].
+
+- **Terrain.** Topographic variables (TWI, TPI, slope, aspect, and MrVBF) were derived from the Copernicus DEM [@esa_copernicus_2022] using *SAGA GIS* [@conrad_system_2015]. They are also known to influence site selection and settlement organisation [@soriano-elias_maximum_2025].
+
+- **Soil.** In addition to the soil indices described above, soil depth was included as a proxy for preservation potential [@bellat_material_2026].
+
+- **Climate.** Climatic conditions - essential for understanding environment-human interactions [@regattieri_neolithic_2023] - were represented by mean annual precipitation (BIO13) and temperature (BIO01) from the CHELSA model [@karger_chelsa-trace21k_2023], averaged for each period.
+
+## Methods
+
+To capture the complexity of past environment-human interactions across the widest possible spectrum, we combined four complementary quantitative approaches (@fig-workflow). This methodological choice was motivated by three main considerations. First, combining different approaches allows the identification of consistent trends, reducing uncertainty and improving interpretability, in the sense of the "corroboration" scientific from Popper's theory [@popper_logic_2002, pp.246-247]. Second, we adopted a progressive and diversified workflow integrating machine learning, statistical analysis, predictive modelling, and clustering methods. This adaptive framework, inspired by @horr_algorithmen_2011, follows the *Knowledge Discovery Process* [@fayyad_data_1996]. Third, we addressed the well-known issue of absence and "pseudo-absence" points in predictive modelling [@barbet-massin_selecting_2012; @jaxy_needles_2025; @yaworsky_advancing_2020]. In archaeology, the absence of evidence cannot be equated with true absence due to taphonomic processes [@owen_archaeology_2015]. Consequently, "pseudo-absence" points are commonly used, following approaches originally developed in ecology. These "pseudo-absence" points aim to produce a background image of the area where no true observations have been made. @ogurtsov_absence_2023 developed an enhanced version of "pseudo-absence" points using an "Engler-Hengl" approach based on inverse prediction. This method generates "opposite-to-presence" points sampled from a first prediction map, at locations with low prediction scores. It allows comparison of equal numbers of absence and presence points, enabling balanced statistical analyses.
+
+![Workflow of the methods and covariates production. Inspired by @yang_explainable_2025 [Fig.3]. Figure created using *Inkscape*.](./images/Workflow.png){#fig-workflow fig-env="figure" fig-align="center"}
+
+### Archaeological predictive models
+
+We first developed an archaeological predictive model (APM) based on the Maximum Entropy algorithm [MaxEnt, @phillips_maximum_2006]. This approach models the relationship between presence and pseudo-absence points and landscape variables, allowing the quantification of their interactions and relative importance in shaping spatial patterns.
+
+Prior to modelling, raster covariates were transformed into a hexagonal tessellation (@fig-workflow). Raster-based models are affected by the square geometry of grid cells, which does not accurately reflect movement processes [@birch_rectangular_2007; @hewitt_modelling_2025]. Hexagonal grids provide improved isotropy and better represent spatial relationships [@peuquet_conceptual_1984, pp. 85–87; @hewitt_modelling_2025]. Covariates were converted to vector format at a coarser 100 m resolution. This transformation preserved variable distributions, as confirmed by validation tests (see supplementary material). To reduce multicollinearity, recursive feature elimination (RFE) with a threshold of 0.8 was applied, following recommendations for MaxEnt and Random Forest models [@barbet-massin_selecting_2012]. Four variables, DEM, soil depth, palaeo-temperature, and *Î*~prod~ actual, were consistently excluded. As the latter two are central to our study, they were retained; only DEM and soil depth were removed.
+
+The model was run with two iterations of 10,000 pseudo-absence points [@barbet-massin_selecting_2012] and a 4-fold cross-validation scheme. We used the MaxEnt implementation from the `dismo` package [@hijmans_dismo_2024], tuned using a genetic algorithm (3 generations, population size = 10, mutation rate = 0.4) via the `SDMtune` package [@vignali_sdmtune_2020]. Data were split into training (55%), validation (20%), and test (25%) sets, the absence of the test set corresponding to "psuedo-absence" observed in the field.
+
+Model evaluation was based on the area under the curve (AUC~ROC~) and the Kvamme gain ([Equation 4](#eq-Kvamme)). While AUC measures the model’s ability to discriminate between presence and absence, the Kvamme gain assesses the model's validity in an archaeological context [@kvamme_developement_1988, p. 329]. However, while broadly used in APMs the AUC suffers from several limits in analysing a model abilities [@wang_predictive_2025]. Therefore, additional metrics included sensitivity ([Equation 5](#eq-TPR)), specificity ([Equation 6](#eq-TNR)), accuracy ([Equation 7](#eq-accuracy)), and Cohen’s kappa ([Equation 8](#eq-kappa)) were produced to increase reproducibility and comparison with similar approaches [@soriano-elias_maximum_2025; @wang_predictive_2025], and overcome potential limits of the AUC. The dynamic classification threshold, of the binary map, was selected to maximised both sensitivity and specificity [TPR + TNR, @fielding_review_1997; @yaworsky_neanderthal_2024] instead of using a fixed 0.5 score. Variable importance was assessed using permutation feature importance [@breiman_random_2001] and jackknife tests [@wu_jackknife_1986].
+
+Predictive maps were then inverted to produce an opposite suitability map ($OSM = 1 - APM$), from which absence points were sampled using a weighted sampling procedure [`spatSample` from *terra* package, @hijmans_terra_2025], matching the number of presence points ([Table 1](#tab-sites)) for each period. All analyses were performed in `R`, with a total computation time of approximately 4 hours.
+
+::: {#eq-Kvamme}
+$$
+KG = 1 - \frac{p_m}{p_s}
+$$
+
+Equation 4: Kvamme Gain. With $p_m$ the ratio of the probability area from the model to the total study area, and $p_s$ the percentage of sites predicted within the probability area.
+:::
+
+::: {#eq-TPR}
+$$TPR = \frac{TP}{TP + FN}$$
+
+Equation 5: Sensitivity. With $TP$ the true positives and $FN$ the false negatives.
+:::
+
+::: {#eq-TNR}
+$$TNR = \frac{TN}{TN + FP}$$
+
+Equation 6: Specificity. With $TN$ the true negatives and $FP$ the false positives.
+:::
+
+::: {#eq-accuray}
+$$Accuracy = \frac{TN + TP}{TN + FP + TP + FN}$$
+
+Equation 7: Accuracy.
+:::
+
+::: {#eq-kappa}
+$$k = \frac{Pr(a)-PR(e)}{1 - PR(e)}$$
+
+Equation 8: Kappa/Cohen. With $Pr(a)$ the proportion of the agreement and $PR(e)$ a random agreement.
+:::
+
+### Self-organising map
+
+Although still underused in archaeology [@bellat_machine_2025; @bellat_comparative_2026], clustering approaches can reveal hidden structures in complex datasets. Following @li_gis_2024, we applied a Self-Organising Map (SOM), an unsupervised machine learning method that combines dimensionality reduction and clustering while preserving topological relationships [@kohonen_self-organized_1982]. Two SOMs were computed: one using presence sites to identify temporal patterns, and one using opposite-to-presence and presence points to characterise absence conditions. Models were implemented in `R` using the `kohonen` package [@kruisselbrink_kohonen_2023] on a 10 by 10 grid.
+
+To evaluate SOM performance, we considered three metrics: the explained variance, the topographic error (TE), and the Kaski-Lagus error [@tu_improving_2019]. Explained variance indicates the proportion of total variance captured by the clustering. The topographic error ([Equation 9](#eq-TE)) reflects how well the SOM preserves the topological structure of the dataset [@kiviluoto_topology_1996], while the Kaski-Lagus error combines both quantization and topographic errors into a single metric, specifically designed for SOM evaluation [$\varepsilon_{k-l}$, @goos_comparing_1996]. Both TE and Kaski-Lagus values indicate better performance when approaching zero.
+
+::: {#eq-TE}
+$$
+TE = \frac{1}{T} \sum_{t=1}^{T} \tau(\mathrm{\textbf{x}}_t)
+$$
+
+$$
+\tau (\textbf{x}) = \biggl\{^{0 \mbox{ if } n_{BMU} \mbox{ and } n_{SBMU} \mbox{ are neighbours on the SOM}}_{1 \mbox{ else}}
+$$
+
+Equation 9: Topographical error. Where $x(t)$ is the input with training time $t$. The total training time is $T$. And where $n_{BMU}$ and $n_{SBMU}$ are the best-matching and second best-matching units, respectively.
+:::
+
+### Statistical tests
+
+Statistical analyses remain effective tools for studying settlement patterns [@hodder_spatial_1976], despite limitations in handling complex multivariate systems [@kvamme_analysing_2020]. We compared presence and absence points, as well as temporal transitions between periods, for presence points only. Spatial differences between the zones A \& B and zone C were also tested on a reduced set of selected variables.
+
+For continuous variables, we applied *t*-tests, which evaluate the variability [@student_probable_1908] and Wilcoxon–Mann–Whitney tests for comparing the median [@mann_test_1947]. For both continuous and categorical variables, non-parametric Kolmogorov–Smirnov tests were used [@kolmogorov_sulla_1933; @smirnov_estimation_1939]. Normality was assessed using the Shapiro test [@shapiro_analysis_1965], and homoscedasticity using Bartlett [@bartlett_properties_1997] or Levene tests [@brown_robust_1974]. When necessary, data were transformed using log, cube-root, or Yeo–Johnson [@yeo_new_2000] transformations. Additionaly, we decided to add the empirical cumulative distribution functions (ECDFs) for site and opposite-to-site data, as suggested by @kvamme_there_2006,@kvamme_analysing_2020, and the odds-ratio ([Equation 10](#eq-odd)) particularly suited for ecological distribution problems [@rita_odds_2008]. These odds-ratio where only performed on scaled soil variables factors, and also for the distance to water, when comparing the different zones.
+
+
+::: {#eq-odd}
+$$
+OR = \frac{p/(1 - p)}{q/(1-q)}
+$$
+
+Equation 10: Odds-ratio. Where $p$ probability of event A occurrence and $q$ the probability of event B occurrence.
+:::
+
+### Shapley additive explanations
+
+Finally, we applied an explainable artificial intelligence (XAI) approach to assess variable influence. Shapley additive explanations (SHAP), based on game theory [@kuhn_17_1953], quantify the contribution of each variable to model predictions ([Equation 11](#eq-SHAP)). Following @yang_explainable_2025, we implemented a logistic regression model in `Python`, using presence and opposite-to-presence points (75/25 train/test split), and interpreted the results using the `SHAP` library [@lundberg_shap_2025]. Currently, `SHAP` library is not directly adapted to MaxEnt models.
+
+::: {#eq-SHAP}
+$$
+\phi_j = \sum_{S \subseteq N \setminus \{j\}} 
+\frac{|S|!\,(|N| - |S| - 1)!}{|N|!} 
+\left[ V(S \cup \{j\}) - V(S) \right]
+$$
+
+Equation 11: Shapley additive-value. Where $S$ is the coalition, $N$ is a set of variables. The marginal contribution of a variable $j$ to the coalition $S$ is defined by $V(S \cup \{j\}) - V(S)$. The weight of the marginal contribution is $\frac{|S|!\,(|N| - |S| - 1)!}{|N|!}$, and $S \subseteq N \setminus \{j\}$ is the sums all possible coalitions without variable $j$. The weights are the inverse of the number of coalitions of size $|S|$, excluding variable $j$.
+:::
+
+# Results
+
+## Archaeological predictive models {#sec-APMs-results}
+
+### Model results
+
+Overall, the MaxEnt models achieved AUC values ranging from 0.87 to 0.91 ([Table 4](#tab-AUC), @fig-AUC), indicating good discriminatory ability across all periods. The MBA period, which had the highest number of observations, exhibited the highest AUC, while showing comparatively lower specificity and accuracy (0.86 and 0.84, respectively). In contrast, the EBA late period, characterized by a smaller number of sites, showed the highest sensitivity (0.84), likely reflecting a bias toward detecting presences. Across all models, Cohen’s Kappa values indicate a moderate level of agreement beyond chance, suggesting acceptable but not strong predictive performance. The relatively low Kappa values further highlight some limitations in model reliability, potentially reflecting uncertainty in predictions or imbalanced classification performance. The KG score offers a more comprehensive and nuance version of this agreement beyond chance with scores all comprised between 0.84 and 0.89.
+
+::: {#tab-AUC}
+|   | **AUC** | **KG** | **Sensitivity** | **Specificity** | **Accuracy** | **Kappa** |
+|-----------|-----------|-----------|-----------|-----------|-----------|-----------|
+| **EBA late** | 0.8846000 | 0.8946568 | 0.8421053 | 0.8880000 | 0.8819444 | 0.5862069 |
+| **MBA** | 0.9104737 | 0.8694699 | 0.7894737 | 0.8640000 | 0.8466258 | 0.6037149 |
+| **LBA** | 0.9010769 | 0.8798487 | 0.6153846 | 0.9280000 | 0.8985507 | 0.4775554 |
+| **IA** | 0.8715882 | 0.8467541 | 0.6969697 | 0.8880000 | 0.8481013 | 0.5599907 |
+
+Table 4: Evaluation metrics of the test set from the APM models at each periods.
+:::
+
+![AUC-ROC of the test set for each periods. Figure created using *R 4.6.2*.](./images/AUC-ROC.png){#fig-AUC fig-env="figure" fig-align="center"}
+
+### Variables' influence
+
+Both jackknife and permutation feature importance (PFI) tests (@fig-jackknife; @fig-var_imp) indicate that distance to water is the most influential variable overall, except in the MBA and IA periods. The low jackknife AUC obtained when this variable is excluded highlights its critical role in the model (@fig-jackknife). The TPI also strongly influences model performance, showing high AUC contributions and the highest PFI scores during the MBA and IA periods (@fig-var_imp). In contrast, the MrVBF index displays high PFI values but limited influence in the jackknife test, suggesting a weaker overall contribution. A similar pattern is observed for the NDWI variable.
+
+Focusing on soil variables, the palaeosol layer yields consistently high AUC values in the jackknife tests (@fig-jackknife), indicating strong individual predictive power. Its comparatively lower PFI scores are likely related to its categorical nature, as reflected by the generally low importance values of other discrete variables (*e.g.* geology, geomorphology, geohydrology, oak suitability; @fig-var_imp). The *I*~prod~ potential and *Î*~prod~ actual indices show comparable trends, the first one having slightly stronger influence in the jackknife test, whereas the second reaches higher PFI values, except during the MBA period. This suggests that *Î*~prod~ actual contributes more to the combined model structure, while *I*~prod~ potential has greater standalone predictive power. Finally, the SQI shows moderate importance in PFI rankings - being the 6th and 5th most influential variable for the EBA late and IA periods, respectively - but performs poorly in the jackknife test, where models using SQI alone yield the lowest AUC among soil variables.
+
+
+![Jackknife of the test set variables for each periods. In blue the area under the curve of the model without the selected variable and in red with only the variable. Figure created using `R 4.6.2`.](./images/Jackknife.png){#fig-jackknife fig-env="figure" fig-align="center"}
+
+
+![Permutation features importance for each period with its standard deviation. Figure created using *R 4.6.2*.](./images/var-imp.png){#fig-var_imp fig-env="figure" fig-align="center"}
+
+### Predictive maps
+
+Both probabilistic and binary prediction maps (@fig-apm_map) display similar spatial patterns. Most predicted sites are concentrated in the Selevani Plain, primarily along the *wādīs* systems, and in the direct vicinity of Zakho. The LBA period shows a more dispersed pattern, likely reflecting the lower number of surveyed sites used as input. In contrast, the MBA and IA periods highlight high site probabilities along the Hezil Suyu riverbanks. Several secondary rivers in the Eastern Khabur Valley also exhibit elevated probabilities of site occurrence. Conversely, low prediction values are observed in the mountainous areas of the Bekhair and Zagros ranges, across much of the Eastern Khabur Valley, and in localized zones of the Selevani Plain near the Tigris (@fig-apm_map). The sampled opposite-to-presence points are predominantly located within these low-probability areas (see supplementary material).
+
+
+![Prediction map of the MaxEnt models for each periods. On the left the probabilistic map. On the right the binary map calculated based on a dynamic threshold (TPR + TNR). Figure created using `R 4.6.2`.](./images/APM_map.png){#fig-apm_map fig-env="figure" fig-align="center"}
+
+## Self-organising map
+
+### Site presence for eras clusters
+
+The SOM explains 84.28% of the variance, with a low topographic error (TE = 0.1) and a Kaski–Lagus error of 4.17, indicating a reliable preservation of topological relationships. Although the optimal number of clusters was estimated at two, four clusters were retained to facilitate comparison between patterns.
+
+Superclass 1 dominates the map, containing most cells (@fig-SOM-eras). Superclasses 2 and 4 contain a higher representation of sites, within the dataset. These clusters are characterised by a greater diversity of discrete variables, particularly palaeosol, geomorphology, and geohydrology for superclass 2, and geological classes for superclass 4. Superclass 3 shows more distinct patterns in continuous variables, with higher values for distance to road, palaeo-precipitations, and *Î*~prod~ actual, while *I*~prod~ potential values are comparatively lower. Within superclass 1, internal gradients are visible: palaeo-precipitation values increase towards the left of the map, palaeo-temperatures towards the right, and distance to road in the upper-left area (@fig-SOM-eras). Discrete variables display more localised distributions, with specific soil and geomorphological classes concentrated in limited zones.
+
+
+![Self-organising map for sites presence only with four clusters. Superclass 1 = gree,; Superclass 2 = orange; Superclass 3 = blue; Superclass 4 = pink. Figure created using *R 4.6.2* and *Inkscape*.](./images/SOM_eras.png){#fig-SOM-eras fig-env="figure" fig-align="center"}
+
+### Sites to opposite-to-site clusters
+
+The SOM comparing presence and opposite-to-presence points explains 79.59% of the variance, with a low topographic error (TE = 0.05) and a Kaski–Lagus error of 5.28, indicating a robust representation of the data structure. The optimal number of clusters of two was retained.
+
+Clearer patterns emerge than in the presence-only SOM. Superclass 1 is associated with higher palaeo-precipitations, *Î*~prod~ actual, and SQI values, whereas superclass 2 shows higher palaeo-temperatures and *I*~prod~ potential values (@fig-SOM-absence). Discrete variables also show a strong separation. Superclass 1 is predominantly associated with non-site locations and reflects more restrictive environmental conditions (*e.g.* Leptosol, limited groundwater resources, limestone and sandstone formations).
+
+![Self-organising map for opposite-to-site and site presence with two clusters. Superclass 1 = green; Superclass 2 = orange. Figure created using *R 4.6.2* and *Inkscape*.](./images/SOM_absence.png){#fig-SOM-absence fig-env="figure" fig-align="center"}
+
+## Statistical tests
+
+### Site presence and sites to opposite-to-site
+
+Statistical tests reveal contrasting results between the site-only dataset and the comparison between site and opposite-to-presence locations. The site-only analysis shows only six significant differences across three variables ([Additional table 1](#tab-stat-eras)), four of which relate to temporal variables (palaeosol and palaeo-temperatures) and are therefore expected to vary between periods. Ultimately, only TPI values differ significantly between the MBA and LBA and between the LBA and IA periods ($p < 0.05$), likely reflecting the limited number of sites for the LBA period.
+
+In contrast, statistical comparisons between presence and opposite-to-presence locations ([Additional table 2](#tab-stat-absence)) are significant in nearly all cases, except for some *t-test* results - likely due to data transformations - and for the geohydrology layer during the EBA late. These comparisons show a differentiation between occupied sites and low-probability locations, while the site-only tests identify few significant differences between periods, with a slightly exception for MBA period.
+
+The ECDFs results highlight a particularly notable pattern for the *I*~prod~ index (@fig-ECDF). While higher values of *I*~prod~ potential are associated with site presence, higher values of *Î*~prod~ actual are negatively correlated with it. Distance to rivers is the most discriminant variable, with a Kolmogorov–Smirnov statistic of 0.555, indicating a strong likelihood of site occurrence in close proximity to water sources.
+
+Finally, the odds ratio (OR) analysis reveals two contrasting trends (@fig-odds). Variables with OR values greater than 1 - such as the "Cambisol-Vertisol" and Fluvisol" classes (2.23 and 1.36), and *I*~prod~ potential (1.22) - are positively associated with site presence. Conversely, lower OR values for SQI (0.40), the "Leptosol" class (0.26), and *Î*~prod~ actual (0.22) indicate a negative association with site presence.
+
+
+![Empirical cumulative distribution functions plots. **A)** *Î*~prod~ actual for presence vs. absence. **B)** *I*~prod~ potential for presence vs. absence. **C)** Distance to water for presence vs. absence. **D)** *Î*~prod~ actual for zones A and B vs. zones C at the EBA late. **E)** *I*~prod~ potential for zones A and B vs. zone C at the EB. **F)** Soil quality index (SQI) for zones A and B vs. zone C at the EBA late. **D** represents the Kolmogorov-Smirnov distance. Figure created using `R 4.6.2` and *Inkscape*.](./images/ECDF.png){#fig-ECDF fig-env="figure" fig-align="center"}
+
+### Areas comparison
+
+The comparison between the Selevani Plain and Tigris riverbanks (zones A & B) and the Zakho Plain and Eastern Khabur Valley (zone C) reveals significant statistical differences ([Additional table 4](#tab-stat-areas)). Distance to water, used here as a control variable, does not show significant variation between the two areas, whereas almost all soil variables display p-values below 0.05. Exceptions include palaeosol and *Î*~prod~ actual during the IA, and *I*~prod~ potential during the EBA late and LBA, which do not reach statistical significance.
+
+ECDFs plots further illustrate these contrasts, particularly for the *Î*~prod~ actual, *I*~prod~ potential, and SQI indices (@fig-ECDF). The *Î*~prod~ actual index shows higher values in zone C, whereas *I*~prod~ potential and SQI are consistently higher in zones A & B across all periods.
+
+These trends are supported by the odds ratio analysis (@fig-odds), which highlights significant differences between the two areas. The odds ratio for *Î*~prod~ actual (1.38) indicates an over-representation of this variable in zone C. In contrast, the odds ratio for distance to water (1.02) confirms its lack of differentiation between the two areas, being close to a random distribution.
+
+![Odds-ratio of the soil indinces variables with the inferior and superior limits. Figure created using `R 4.6.2` and *Inkscape*.](./images/Odds.png){#fig-odds fig-env="figure" fig-align="center"}
+
+## Shapley additive explanations
+
+Based on the opposite-to-presence points (@sec-APMs-results), the logistic regression model used for SHAP analysis achieved an overall accuracy and F1-score of 0.83 (see supplementary material), indicating strong predictive performance. The `shap.Explainer` function [@lundberg_shap_2025] generated 211 permutations, rendering a consistent pattern of variable influence across all periods, with only minor variations (@fig-SHAP-summary, @fig-SHAP-imp).
+
+As in previous analyses, distance to water is the most influential factor, accounting for up to 30% of model importance in the IA, followed by MrVBF and TPI. The @fig-SHAP-summary indicates that shorter distances to water are associated with higher probabilities of site presence, whereas higher values of MrVBF and TPI increase predictive scores. Distance to roads exhibits a similar but weaker effect. Discrete variables also contribute significantly to the model, particularly oak suitability and geohydrology (@fig-SHAP-imp), whereas palaeosol, geology, and geomorphology show more limited influence. Among soil-related variables, only palaeosol shows a noticeable contribution. *I*~prod~ potential has a slightly stronger influence than *Î*~prod~ actual, while SQI is the least influential variable (@fig-SHAP-imp). Previous pattern is confirmed in @fig-SHAP-summary, where higher *I*~prod~ potential values are associated with increased predictive scores, whereas *Î*~prod~ actual shows an inverse relationship.
+
+Inter-period differences were assessed by comparing each period’s Shapley value to the overall mean ([Appendix 1](#tab-SHAP)). Only 13% of variables show substantial deviations (\>25%) from the mean. These differences are concentrated in the EBA late and LBA periods (five variables each), including palaeo-precipitation, *Î*~prod~ actual, NDWI, and SQI - above the mean for EBA late and below for LBA. Additionally, TPI in the EBA late exceeds the mean (25.24%), while geological variables in the LBA fall below it (-25.06%).
+
+![Summary of the SHAP from the logistic regression model for site presence vs. opposite-to-sites for all periods. Red values indicate site presence and blue site absence. Negative SHAP values indicate that low values of the variable favours site prediction while positive SHAP values induce a positive correlation with site presence. Figure created using *Python 3.13*.](./images/SAHP_summary.png){#fig-SHAP-summary fig-env="figure" fig-align="center"}
+
+# Discussion
+
+## Interpretations of the analysis
+
+The multimethods analysis show partial convergence, particularly regarding the influence of distance to water and topography, alongside differences among methods and periods. The distance to water emerges as the most influential factor controlling settlement location (@fig-jackknife; @fig-var_imp; @fig-ECDF; @fig-SHAP-summary), consistent with its well-established role as a determinant of settlement patterns in Mesopotamian landscapes [@iamoni_vital_2018; @wilkinson_landscape_2005; @wilkinson_hydraulic_2015]. Topographic variables also play a key role. The high importance of the Topographic Position Index (TPI) likely reflects the prominence of tells relative to their flat surroundings. This interpretation is supported by the SHAP analysis, which highlights MrVBF as an important variable with a generally negative contribution, except during the Iron Age (@fig-SHAP-summary), when sites tend to be located in steeper and more elevated areas. However, this pattern must be interpreted cautiously. The landscape is strongly dissected by small *wādīs* and affected by *badlands* processes [@forti_geomorphology_2021], which constrain survey trajectories along drainage lines. This may introduce a sampling bias, leading to an over-representation of sites located near watercourses.
+
+Climatic variables show moderate to low influence overall, with significant contributions mainly detected through SHAP analysis (@fig-SHAP-summary; @fig-SHAP-imp), and locally for palaeo-temperatures during the MBA (@fig-var_imp). The observed trends suggest a positive relationship between precipitation and site presence predictions and a negative association between temperature and size-presence predictions. The interpretation of discrete variables such as geology and geomorphology remains more complex. Their categorical nature reduces their statistical sensitivity and limits convergence between methods. In addition, these variables may act not only as drivers of settlement location but also as factors influencing archaeological preservation. Depositional environments such as alluvial plains and fans can rapidly bury and protect sites from erosion [@layzell_using_2019; @schiffer_formation_1987], while long-term sedimentation may also conceal archaeological remains, as observed in the lower Mesopotamian Plain and the Nile Delta [@stanley_ancient_2009]. The relatively low density of sites in the Zakho Plain (@fig-EHAS; @fig-multi-sites; @pfalzner_eastern_2016) may therefore reflect burial processes linked to alluvial infilling and limited erosion [@bellat_new_2026, pp. 46-47]. This interpretation is supported by the high soil depth observed in this area [@bellat_soil_2026], consistent with similar patterns identified in the Shahrizor Plain [@altaweel_new_2012]. In contrast, the Eastern Khabur Valley has step slopes and relatively few flat areas, making settlement installation more difficult and leaving sites prone to rapid erosion. On the southern slope of the Bekhair, the Selevani Plain experiences less pronounced depositional processes, with a badlands area subject to erosion, while the foothill of the anticline exhibits limited glacis deposits. Furthermore, the absence of vegetation and a denser wādī network tend to limit depositional activity, resulting in a reduced burial potential.
+
+The only anthropogenic variable considered - distance to the hypothesised Middle Bronze Age trade road - also proves to be statistically significant. This highlights the importance of connectivity and movement networks in settlement organization [@scholten_resources_2025]. Dense local networks, composed of hollow ways and short-distance connections, have been documented in northern Syrian Jezirah [@pris_filling_2025], reflecting strong spatial integration of communities during the Bronze Age. These dynamics were likely intensified during the Iron Age, particularly under Assyrian territorial organisation [@barbanes_heartland_1999; @ur_erbil_2021; @yahambaram_exploring_2018].
+
+Soil variables show contrasting influences on settlement patterns. The soil quality index (SQI) does not produce significant results in most analyses and shows a slightly negative association with site presence (@fig-odds). The *Î*~prod~ actual index follows a similar trend, likely reflecting both index dependence on dynamic soil properties such as pH, organic carbon, and nitrogen [@nabiollahi_assessing_2018; @vogel_quantitative_2019]. In contrast, *I*~prod~ potential shows a positive relationship with settlement presence, suggesting a stronger link with long-term soil characteristics such as water-retention capacity, and texture [@vogel_quantitative_2019]. Overall, the contrasting influence of *I*~prod~ potential and SQI or *Î*~prod~ actual on sites distribution may indicate either, that modern values of favorable soil properties are decorrelated from their past values, or that past populations were not specifically targeting well-developed soils when they settled (see below). The palaeosol variable, although limited by its categorical nature, provides additional insights through odds-ratio analysis (@fig-odds). Cambisols are over-represented, likely due to their association with slope deposits, while Fluvisols reflect the role of alluvial environments in both settlement and preservation processes. Conversely, poorly developed soils such as Regosols and Leptosols show negative associations with site presence. Interestingly, Kastanozems - despite their high agricultural potential [@iuss_working_group_wrb_world_2022] - also show negative correlations. This may indicate, as mentioned above, that well-developed soil profiles can mask archaeological remains, reducing their detectability during survey.
+
+Finally, temporal variations appear limited. Both inter-period statistical tests and SOM analysis (@fig-SOM-eras) reveal no major structural differences. However, minor variations are observed in variable importance permutation (@fig-var_imp) and SHAP values (@fig-SHAP-summary), suggesting subtle shifts rather than major reorganisations in settlement patterns over time.
+
+![Barplot of the SHAP from the logistic regression model for site presence vs. opposite-to-sites for all periods. Figure created using *Python 3.13*.](./images/SAHP_barplot.png){#fig-SHAP-imp fig-env="figure" fig-align="center"}
+
+## Soil and settlement pattern
+
+### For multivariate analysis and APMs
+
+The link between site installations and the soil appears significant for two reasons at least. First, the different directed machine learning and statistical approaches have produced results indicating the influence of *I*~prod~ potential factor for determining site presence (@fig-ECDF, @fig-odds). Second, the unsupervised-approached also provided results in the same direction with an over-representation of high *I*~prod~ potential values for one of its two classes, related to actual sites presence points (@fig-SOM-absence). Looking at the prediction maps (@fig-apm_map) and the *I*~prod~ potential map (@fig-soils), both have peak values in the foothills of the southern Bekhair slope, in some part of the *badlands* area near *wādīs* in the Selevani Plain. This highlights the power of long-term soil variables as powerful proxies for past landscapes. Qualitative assessment of soil at a regional scale was, to our knowledge, never done before. It is, therefore, difficult to compare it with other studies.
+
+On the other side, palaeosol - or modern-day soil classes - have been used as factors in other APMs studies. Recent work by @grigorov_dynamics_2023[pp. 19-21] on a diachronological dataset in Bulgaria also highlighted, for the Bronze and Iron Ages, a "selection" - or bias - in the presence of sites on poorly developed soils such as Colluviosols (similar to our Regosols) and Fluvisols. Another study from @kempf_point_2023 in the Hungarian Carpathian mountains for the Neolithic period presented contrasting results. While Solonetz soils, which present "unfavourable" conditions for agricultural purposes (high salinity), have presented a strong influence on site patterns, richer and more developed soils, such as Phaeozem, are also positively correlated with site presence. In adjacent region of Romania, @nicu_gis-based_2019 also developed an APM for Eneolithic sites. These results were similar to @kempf_point_2023, with an over-frequency of Phaeozems for site presence, but also Bare-Rock soils. These last two case studies considered environmental soil factors comparable to ours but examined En-Neolithic sites and do not account for the potential of agricultural practices. Hunter-gatherer strategies might be focused on areas with easy access to berries, fruits and other resources, located on more developed soils.
+
+### In Northern Mesopotamian context
+
+As discussed above, palaeosol classes identified as favourable for site installation do not necessarily correspond to the most developed soil profiles. However, this interpretation must be nuanced by at least two factors. First, late Holocene climatic conditions (ca. 4.2 - 2 ka BP), although broadly comparable to present-day conditions [@riehl_local_2009], exhibit moderate variability. Regional proxy records [@cheng_climate_2015; @fleitmann_mid-holocene_2025; @de_gruchy_diachronic_2016; @palmisano_holocene_2021; @riehl_variability_2012; @sinha_role_2019] indicate a dry event around 4.2 ka BP (ca. 2,100 BCE), followed by a wetter phase until ca. 3.2 ka BP (ca. 1,100 BCE). Our palaeosol modelling (see supplementary material) reflects slightly drier conditions during the Early Bronze Age, associated with less developed soils, whereas a peak in soil development is observed during the Middle and Late Bronze Age (*e.g.* Kastanozems). This pattern is consistent with sedimentological and palaeobotanical evidence from Türkiye and Iraqi Kurdistan [@marsh_domesticating_2015, p. 320]. However, as these reconstructions rely on climate models [@karger_chelsa-trace21k_2023], uncertainties remain and may affect the accuracy of the inferred soil conditions. Second, anthropogenic factors such as irrigation and soil management practices must be considered. Irrigation systems and canal networks are well documented for the Assyrian period [@forti_geoarchaeological_2023; @morandibonacossi_water_2018; @ur_sennacheribs_2005], and could mitigate the limitations imposed by poorly developed soils or low precipitation. The hypothesis of manuring, proposed by @wilkinson_definition_1982 based on pottery sherd distributions around tells, also suggests an early enhancement of soil productivity. However, this interpretation remains debated. Buringh already emphasised the limited impact of manuring on arid soils in Iraq [@buringh_soils_1960, pp. 252-253], even under modern fertilisation regimes. Recent geochemical studies confirm the use of manure [@h_cline_stable_2023; @simi_tell_2019] as suggested by Wilkinson, but its overall impact likely varied and should be considered cautiously.
+
+Additional local factors, such as groundwater availability and soil salinity [@altaweel_simulating_2013], further complicate the relationship between soil properties and agricultural potential. While agricultural practices are difficult to assess directly within our modelling framework, some broader patterns emerge. The Iron Age is characterised by a higher density of sites, consistent with regional observations [@algaze_tigris-euphrates_2012; @bonacossi_landscape_2015; @pris_urban_2026; @wilkinson_north_1995]. This increase is commonly linked by scholars to Assyrian "agricultural colonisation" policies [@parker_mechanics_2001, p.263], which promoted the expansion of agricultural and administrative infrastructures [@ur_sennacheribs_2005; @ur_erbil_2021; @wilkinson_landscape_2005; @yahambaram_exploring_2018, p.167]. Despite this intensification, no major shift in soil-use strategies is observed in our results. Only the Early Bronze Age shows slightly higher *I/Î*~prod~ values ([Appendix 1](#tab-SHAP)), possibly reflecting continuity with earlier Chalcolithic occupation patterns or greater dependence on natural soil conditions in the absence of developed irrigation systems.
+
+Finally, the role of mobility and non-sedentary practices must also be considered. Textual sources from the Iron Age suggest that agricultural systems coexisted with pastoral mobility, allowing flexible use of space and resources: *The system of farming practised leaves much room to the non-sedentary pastoralist, both as to actual space and as to time* [@van_driel_mesopotamian_2000, p. 266]. A strong contrast also exists between major urban centres and smaller settlements. Large sites such as Bassetki/*Mardaman*, Kemune, Tell Brak, Tell al-Hawa, Takyan Höyük, or Tell Gomel required extensive agricultural hinterlands, often within a radius of at least 5 km [@lawrence_hubs_2015], and relied on networks of satellite sites [*e.g.* Muqable for Bassetki, @puljiz_exploring_2018]. In contrast, smaller villages and farms likely operated with more flexible and locally adapted subsistence strategies, making them more resilient to environmental and socio-political changes [@lawrence_hubs_2015]. Given that major centres represent only a small fraction of the surveyed sites [@pfalzner_first_2015; @pfalzner_eastern_2016; @simi_tell_2019], it is likely that most of the landscape was not structured by large-scale agrarian systems but rather by locally organised agricultural practices near water sources. Therefore, the Zakho Plain - characterised by an absence of major centres and a peripheral position relative to Assyrian core territories, combined with its proximity to the Zagros and Taurus mountains - can be seen as a transitional zone between sedentary and pastoral land-use systems, with a more scattered site distribution.
+
+Overall, soil attractiveness emerges as a real but selective factor in settlement distribution, rather than a uniformly decisive one. It was not soil quality as a whole that mattered, but specific, durable soil characteristics: sites are consistently associated with soils combining favourable long-term properties - such as texture and water-retention capacity, captured by the *I*~prod~ potential index - while short-term fertility indicators (SQI, *Î*~prod~ actual) show no comparable association. This selectivity is corroborated partially by the palaeosol analysis: Cambisols and Fluvisols, associated with slope deposits and alluvial dynamics favourable to both occupation and preservation, are over-represented, whereas poorly developed soils such as Regosols and Leptosols are avoided. The negative association observed for Kastanozems, despite their high present-day agricultural potential, contrasts with the pattern reported for Neolithic contexts elsewhere [@kempf_point_2023; @nicu_gis-based_2019], where settlement was positively associated with well-developed soils, plausibly reflecting hunter-gatherer strategies targeting resource-rich areas (see above). This contrast suggests that, by the Bronze and Iron Ages, subsistence in northern Mesopotamia had shifted toward a more extensive, diversified agro-pastoral strategy no longer dependent on the most fertile soils. Taken together, these results show that soil attractiveness did shape settlement distribution, but through long-term, structural soil properties rather than through the fertility conditions typically used to define "good soils" today.
+
+## Limits and potential applicabilities
+
+The proposed methodological framework (@fig-workflow) presents several limitations. First, it requires high-quality datasets, which were available in this study thanks to dedicated fieldwork [@bellat_soil_2026] and a standardised survey protocol conducted by a single experienced surveying team [@pfalzner_first_2015; @pfalzner_eastern_2016]. Such conditions may not be easily reproducible for smaller research teams. In addition, the approach is computationally demanding and requires strong interdisciplinary expertise, combining soil science, geomatics, geomorphology, and archaeology.
+
+Two further methodological constraints relate to the predictive nature of the models used (palaeosol reconstruction, APMs, and SHAP analysis). While these approaches provide valuable insights, their results must be interpreted within a robust theoretical framework. Moreover, the absence of archaeological sites cannot be directly observed and must be approximated using "pseudo-absence" data, which remains an inherent limitation of predictive modelling. Finally, the archaeological dataset itself presents constraints, as it relies primarily on survey data, with only a limited number of excavated contexts (~10). This may result in gaps or biases in the reconstructed occupation patterns.
+
+Despite these limitations, the proposed framework offers three main perspectives:
+
+1)  Use of "opposite-to-site" points. Building on the approach of @ogurtsov_absence_2023, this method enables the generation of balanced datasets for statistical analyses and SHAP modelling. It is straightforward to implement and can be applied more broadly in settlement pattern studies and archaeological predictive modelling.
+
+2)  Palaeosol modelling. The integration of palaeosol reconstruction based on the CHELSA 21kyr palaeoclimate model [@karger_chelsa-trace21k_2023] provides an innovative way to represent past soil conditions. Although computationally intensive, this approach allows the reconstruction of soil dynamics across multiple time slices of 100 years (from 21 ka to the present) and offers strong potential for palaeoenvironmental and palaeolandscape studies [@bellat_palaeosol_nodate].
+
+3)  Integration of quantitative soil indices. The use of soil quality indices represents a significant step beyond traditional reliance on soil classification alone. While soil classes are commonly used as proxies, they do not fully capture agricultural potential or functional soil properties. Quantitative indices provide a more nuanced and operational perspective, particularly for analysing human–soil interactions at regional scales.
+
+# Conclusion
+
+This study introduces a multimethod framework (@fig-workflow) to investigate environment-humans relationships by combining supervised and unsupervised approaches. It integrates newly developed soil-related proxies for archaeological applications, including palaeosol modelling, the soil quality index (SQI), and the *I/Î*~prod~ indices, as part of a comprehensive settlement pattern analysis. In total, five complementary analyses were conducted on the surveyed site dataset. The archaeological predictive models (APMs) yielded high AUC values, indicating strong predictive performance. Across the analyses, distance to water and the topographic position index are among the most influential factors, although their relative importance varies by method and period. In contrast, soil variables show differentiated effects: SQI and *Î*~prod~ actual are negatively correlated with site presence, whereas *I*~prod~ potential exhibits a strong positive relationship across all periods. These results emphasise the importance of long-term soil properties over short-term soil dynamics in shaping settlement patterns.
+
+In response to our first question, soil attractiveness - and particularly long-term soil properties - did play a measurable role in settlement location, but this role varied spatially: it was more pronounced in the densely settled Selevani Plain than in the more peripheral Zakho Plain, where settlement instead reflects a more extensive, village-based land-use system less dependent on the most favourable soils. The distance from the Assyrian heartland and a potential taphonomic burial bias might also increase this spatial dichotomy. In response to our second question, no major temporal reorganisation was detected: the relationship between soil attractiveness and settlement remained comparatively stable from the late Early Bronze Age to the end of the Iron Age, despite socio-political changes, including Assyrian territorial expansion. In response to our third question, long-term and short-term soil properties did not contribute equally: the consistent positive association with *I*~prod~ potential, contrasted with the negative or non-significant association with SQI and *Î*~prod~ actual, indicates that settlement decisions were structured by durable, long-term soil characteristics rather than by conditions comparable to present-day soil quality
+
+These results demonstrate the added value of combining long-term and short-term soil proxies within a single quantitative framework. Conventional approaches relying solely on modern soil classification or present-day fertility indices would have masked this distinction, potentially leading to an underestimation of the historical role of soils in settlement organisation. By explicitly separating long-term from short-term soil attractiveness, this study shows that palaeosol class and present-day soil quality have different associations with surveyed site presence.
+
+Overall, this study demonstrates that combining multiple quantitative approaches produces converging lines of evidence, strengthening the robustness of interpretations. Future research could further improve this framework by integrating additional qualitative proxies and independent datasets to refine the reconstruction of past environment-human interactions.
+
+[**Author contributions:**]{.underline} M.B. conceived the idea for the manuscript and initiated and designed the research. M.B., B.G, P.S. and P.P., collected the raw data. M.B. and K.N produced the soil indexes and M.B. and E.L., performed the modelling and statistical analysis. M.B., P.P. O.T., T.S. and  P.S interpreted the results. M.B., P.P., O.T., and T.S wrote the manuscript, with critical input from all co-authors. P.P., and T.S secured the fundings and B.B assured the administrative coordination on the field.
+
+[**Acknowledgements:**]{.underline} We would like to thank all the contributors in the field, especially our Kurdish colleagues. This work has received funding from the Deutsche Forshungemeischaft (DFG) Collaborative Research Center (CRC) 1070 "ResourceCultures", grant agreement n°215859406. We acknowledge support from the Open Access Publication Fund of the University of Tübingen. Conflict of interest statement: The authors declare no conflict of interest.
+
+[**Data availability statement:**]{.underline} The data used in this study are partially available on the *FDAT* repository at <https://doi.org/10.57754/FDAT.1sjzf-yvj16>.  According to the **CARE** principles [@carroll_care_2020], sites locations are retained until an agreement with Kurdish-Iraqi authorities in order to protect local cultural heritage from looting. Once the agreement is found and data from the EHAS survey are published, the material will be updated and opened "as much as possible". The code used for the process is accessible at  *GitHub* <https://github.com/mathias-bellat/Soil-Quality-APM.git> or archived on *Zenodo* <https://doi.org/zzz>. An interactive version of the manuscript is accessible at <https://github.com/mathias-bellat/Soil-Quality-APM/analysis/paper> and the supplementary material at <https://mathias-bellat.github.io/Soil-Quality-APM>. [Data will be updated after the first round of review if any major changes in the method occur]. 
+
+[**Declaration of Generative AI and AI-assisted technologies in the writing process:**]{.underline} During the preparation of this work, the authors used *ChatGPT 5* [@openai_gpt5_2025] and Claude *Sonnet 4.5* [@claude_anthropic_claude_2025], in order to generate part of the R code and improve spelling and diction in already-written text. After using this tool, the authors reviewed and edited the content as needed and take full responsibility for the content of the publication.
+
+\newpage
+
+# Appendix
+
+::: {#tab-SHAP}
+
+|                       | **EBA late** | **MBA** | **LBA** | **IA** | **EBA late ratio** | **MBA ratio** | **LBA ratio** | **IA ratio** | **EBA late percent** | **MBA percent** | **LBA percent** | **IA percent** |
+|-----------------------|:------:|:------:|:------:|:------:|:------------:|:------------:|:------------:|:------------:|:--------------:|:--------------:|:--------------:|:--------------:|
+| Distance to water     |  0.214 |  0.194 |  0.207 |  0.243 |     0.247    |     0.251    |     0.296    |     0.303    |     99.675     |      90.55     |     96.563     |     113.213    |
+| MRVBF                 |  0.104 |  0.099 |  0.081 |  0.101 |     0.120    |     0.128    |     0.116    |     0.126    |     107.852    |     103.255    |     84.053     |     104.84     |
+| TPI                   |  0.116 |  0.090 |  0.078 |  0.085 |     0.134    |     0.116    |     0.112    |     0.107    |     125.237    |     97.173     |     85.008     |     92.581     |
+| Distance to road      |  0.096 |  0.083 |  0.079 |  0.084 |     0.112    |     0.108    |     0.112    |     0.105    |     112.553    |     97.464     |      91.74     |     98.243     |
+| Oak suitability       |  0.053 |  0.062 |  0.053 |  0.053 |     0.061    |     0.080    |     0.075    |     0.066    |     96.086     |     112.816    |     95.546     |     95.552     |
+| Geohydrology          |  0.051 |  0.050 |  0.046 |  0.050 |     0.059    |     0.064    |     0.065    |     0.062    |     104.145    |     101.459    |     93.175     |     101.221    |
+| Palaeo-precipitations |  0.063 |  0.047 |  0.032 |  0.040 |     0.072    |     0.061    |     0.046    |     0.050    |     137.453    |     103.181    |     70.804     |     88.562     |
+| Palaeo-temperatures   |  0.043 |  0.039 |  0.031 |  0.031 |     0.049    |     0.051    |     0.045    |     0.038    |     118.445    |     109.202    |     87.268     |     85.085     |
+| *I*~prod~ potential   |  0.030 |  0.027 |  0.023 |  0.026 |     0.035    |     0.035    |     0.033    |     0.032    |     112.862    |     102.627    |     87.753     |     96.758     |
+| Geology               |  0.024 |  0.024 |  0.017 |  0.027 |     0.027    |     0.031    |     0.025    |     0.034    |     102.097    |     104.382    |     74.957     |     118.563    |
+| Palaeosol             |  0.024 |  0.019 |  0.020 |  0.018 |     0.028    |     0.024    |     0.028    |     0.022    |     119.598    |     93.293     |     97.947     |     89.161     |
+| Geomorphology         |  0.020 |  0.017 |  0.017 |  0.022 |     0.023    |     0.023    |     0.025    |     0.028    |     104.388    |      90.21     |     89.725     |     115.677    |
+| TWI                   |  0.008 |  0.007 |  0.005 |  0.007 |     0.010    |     0.009    |     0.008    |     0.009    |     120.209    |     102.703    |     75.503     |     101.585    |
+| *Î*~prod~ actual      |  0.010 |  0.007 |  0.005 |  0.006 |     0.011    |     0.009    |     0.007    |     0.008    |     142.398    |     98.564     |     67.507     |     91.531     |
+| NDWI                  |  0.006 |  0.005 |  0.003 |  0.005 |     0.007    |     0.007    |     0.004    |     0.006    |     128.709    |     107.57     |     61.526     |     102.195    |
+| Aspect                |  0.001 |  0.001 |  0.001 |  0.001 |     0.001    |     0.001    |     0.001    |     0.001    |     109.537    |     81.299     |     113.75     |     95.415     |
+| Slope                 |  0.001 |  0.001 |  0.001 |  0.001 |     0.001    |     0.001    |     0.001    |     0.001    |     91.489     |     106.659    |     103.852    |     98.001     |
+| NDVI                  |  0.000 |  0.000 |  0.000 |  0.000 |     0.000    |     0.001    |     0.000    |     0.000    |     98.495     |     114.911    |     81.395     |      105.2     |
+| SQI                   |  0.000 |  0.000 |  0.000 |  0.000 |     0.000    |     0.000    |     0.000    |     0.000    |     130.745    |     100.538    |     66.427     |     102.291    |
+
+Appendix 1: SHAP value influence table with ratio and percent over the mean.
+:::
+
+```{r}
+#| echo: false
+#| eval: true
+#| label: tab-stat-eras
+#| tbl-cap: "Statistical test perfomed on the site presence only data set comparing sites from a period to another."
+#| message: false
+#| warning: false
+#| code-summary: "Code for extra Table 1 [Online version only]"
+
+library(readr)
+library(dplyr)
+library(flextable)
+x <- read_delim("../data/derived_data/04 - Statistics/Statistics_presence_vs_presence.csv")
+x$p.value <- format(x$p.value, scientific = FALSE, decimal.mark = ".")
+x$stat <- format(x$p.stat, scientific = FALSE, decimal.mark = ".")
+
+x$p.value <- round(as.numeric(x$p.value), 4)
+
+flextable(x) %>%
+    set_header_labels(
+    variable = "Factor",
+    type = "Type",
+    era = "Period",
+    test = "Test",
+    stats = "Significance",
+    p.value = "p.value",
+    Transformation = "Transformation",
+    n1 = "Nb. sample A",
+    n2 = "Nb. sample B",
+    Normality = "Normality",
+    Homoscedasticity = "Homoscedasticity"
+  ) %>%
+  set_caption(caption = "Appendix 2: Statistical test perfomed on the site presence only data set comparing sites from a period to another.") %>%
+  autofit()
+
+```
+
+```{r}
+#| echo: false
+#| eval: true
+#| label: tab-stat-absence
+#| tbl-cap: "Statistical test perfomed on the sites presence against opposite-to-sites values."
+#| message: false
+#| warning: false
+#| code-summary: "Code for extra Table 2 [Online version only]"
+
+library(readr)
+library(dplyr)
+library(flextable)
+x <- read_delim("../data/derived_data/04 - Statistics/Statistics_presence_vs_absence.csv")
+x$p.value <- format(x$p.value, scientific = FALSE, decimal.mark = ".")
+x$stat <- format(x$p.stat, scientific = FALSE, decimal.mark = ".")
+
+x$p.value <- round(as.numeric(x$p.value), 4)
+
+flextable(x) %>%
+    set_header_labels(
+    variable = "Factor",
+    type = "Type",
+    era = "Period",
+    test = "Test",
+    stats = "Significance",
+    p.value = "p.value",
+    Transformation = "Transformation",
+    n1 = "Nb. sample A",
+    n2 = "Nb. sample B",
+    Normality = "Normality",
+    Homoscedasticity = "Homoscedasticity"
+  ) %>%
+  set_caption(caption = "Appendix 3: Statistical test perfomed on the sites presence against opposite-to-sites values.") %>%
+  autofit()
+
+```
+
+```{r}
+#| echo: false
+#| eval: true
+#| label: tab-stat-areas
+#| tbl-cap: "Statistical test perfomed on the sites of areas A and B versus area C."
+#| message: false
+#| warning: false
+#| code-summary: "Code for extra Table 3 [Online version only]"
+
+library(readr)
+library(dplyr)
+library(flextable)
+x <- read_delim("../data/derived_data/04 - Statistics/Areas_statistics_areas_vs_areas.csv")
+x$p.value <- format(x$p.value, scientific = FALSE, decimal.mark = ".")
+x$stat <- format(x$p.stat, scientific = FALSE, decimal.mark = ".")
+
+x$p.value <- round(as.numeric(x$p.value), 4)
+
+
+flextable(x) %>%
+    set_header_labels(
+    variable = "Factor",
+    type = "Type",
+    era = "Period",
+    test = "Test",
+    stats = "Significance",
+    p.value = "p.value",
+    Transformation = "Transformation",
+    n1 = "Nb. sample A",
+    n2 = "Nb. sample B",
+    Normality = "Normality",
+    Homoscedasticity = "Homoscedasticity"
+  ) %>%
+  set_caption(caption = "Appendix 4: Statistical test perfomed on the sites of areas A and B versus area C.") %>%
+  autofit()
+```
+
+```
+
+
+\newpage
+
+# References
+
+<!-- The following line ensures the references appear here for the MS Word or HTML output files, rather than right at the end of the document (this will not work for PDF files):  -->
+
+::: {#refs}
+:::

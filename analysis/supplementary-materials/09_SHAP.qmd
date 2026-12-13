@@ -1,0 +1,564 @@
+---
+bibliography: references.bib
+---
+
+```{r setup SHAP, echo=FALSE, warning=FALSE, message=FALSE}
+library(pacman)
+pacman::p_unload(pacman::p_loaded(), character.only = TRUE)
+pacman::p_load(knitr, reticulate, tibble, kableExtra)
+knitr::opts_knit$set(root.dir = "/home/mathias/Bureau/JAMT/Soil-Quality-APM/")
+save_dir <- file.path("/home/mathias/Bureau/JAMT/Soil-Quality-APM/analysis/data/raw_data/")
+use_python("/home/mathias/envs/jupyter-env/bin/python", required = TRUE)
+
+py_config()
+```
+
+# Shapley Additive Explanations (SHAP) {#SHAP}
+
+In this script on Python we are computing the Shapley Additive Explanations (SHAP) based on Shapley values for opposite/non-sites and sites data [produced in the APM script](/07_APM.qmd#APM).
+
+## Python packages and data import
+
+We used the `shap` library [@lundberg_shap_2025] along with the `sklearn` (*Scikit-learn*) library for the regression models [@pedregosa_scikit-learn_2011].
+
+```{python packages SHAP}
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+from sklearn.model_selection import train_test_split
+import sklearn.linear_model
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import accuracy_score, roc_auc_score, confusion_matrix, classification_report, roc_curve, precision_score, recall_score, f1_score
+from sklearn.preprocessing import LabelEncoder
+import shap
+import sklearn
+import warnings
+import os
+import sys
+import platform
+warnings.filterwarnings('ignore')
+print("Actual folder :", os.getcwd())
+os.chdir("/home/mathias/Bureau/JAMT/Soil-Quality-APM/")
+
+print("Python version :", platform.python_version())
+print("OS :", platform.system(), platform.release())
+print(sys.modules.keys())
+os.system("pip freeze > requirements_python.txt")
+```
+
+Here, we load the data derived from the previous part with all covariates extracted. The `.astype('category')` command is also used to classify the discrete data *Geomorphology*, *Geohydrology*, *Geology*, *Oak_suitability* and *Palaeosol*. A binary information is given with `type` for opposite/non-site, here call pseudo-absence for simplicity (**PA**).
+
+```{python import SHAP, warning=FALSE, message=FALSE}
+# 2 . Data loading
+df = pd.read_csv("/home/mathias/Bureau/JAMT/Soil-Quality-APM/analysis/data/derived_data/03 - APM/inputs/cov_full.csv")
+df = df.iloc[:, 1:]
+df = df[df['type'] != 'PA']
+y = df['type']
+y = y.astype('category').cat.codes
+era = df['era']
+X = df.drop(columns=['type', 'era'])
+
+# Cat encoding
+cat_cols = ['Geomorphology', 'Geohydrology', 'Geology', 'Oak_suitability', 'Palaeosol']
+for col in cat_cols:
+    X[col + '_enc'] = X[col].astype('category').cat.codes
+    X.drop(columns=col, inplace=True)  # 
+print(X)
+```
+
+## Logistic regression model
+
+### Model training
+
+We trained a model based on `sklearn.linear_model.LogisticRegression` function [@pedregosa_scikit-learn_2011] with a **75/25%** training validation rate and `max_iter` at **1000** for parameters. his basic logistic model will be used to compare the Shapley values later. Indeed, SHAP functions do not handle all `Python` models [@lundberg_shap_2025]. We chose Logistic Regression for its simplicity of use.
+
+```{python train SHAP}
+# 3 . Split and train the data
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size = 0.25, random_state=1070)
+
+# Create the model for a logistic regression
+model = sklearn.linear_model.LogisticRegression(max_iter= 1000, random_state=1070)
+model.fit(X_train, y_train)
+```
+
+### Model evaluation
+
+We then evaluate the model with different metrics and a confusion matrix (Accuracy, precision, recall, f1, AUC). These metric formulas were already detailed in [the palaeosol modeling part](/05_Palaeosol.qmd#Palaeosol_metrics).
+
+Results shows relativity high values all above **0.81**, even for the precision. It indicates good prediction capabilities.
+
+```{python evaluation SHAP, eval = FALSE}
+# 4 . Model evaluation
+
+# Prediction
+y_pred = model.predict(X_test)
+
+# Prediction (probability)
+y_prob = model.predict_proba(X_test)[:, 1]
+
+acc = accuracy_score(y_test, y_pred)
+prec = precision_score(y_test, y_pred)
+rec = recall_score(y_test, y_pred)
+f1 = f1_score(y_test, y_pred)
+
+# Evaluation
+print("🔹 Accuracy :", acc)
+print("🔹 AUC      :", roc_auc_score(y_test, y_prob))
+print("\n🔹 Classification report :\n")
+print(classification_report(y_test, y_pred))
+
+y_prob = model.predict_proba(X_test)[:, 1]
+
+# ROC
+fpr, tpr, thresholds = roc_curve(y_test, y_prob)
+auc = roc_auc_score(y_test, y_prob)
+
+# Affichage graphique
+plt.figure(figsize=(6, 5))
+plt.plot(fpr, tpr, label=f"AUC = {auc:.3f}", color="darkorange")
+plt.plot([0, 1], [0, 1], linestyle="--", color="grey")
+plt.xlabel("Rate of false positives (1 - Specificity)")
+plt.ylabel("Rate of real positives (Sensibility)")
+plt.title("ROC curve")
+plt.legend()
+plt.grid(True)
+plt.tight_layout()
+plt.savefig("./analysis/data/derived_data/05 - SHAP/ROC_LogR.pdf", format='pdf', bbox_inches='tight')
+plt.savefig("./analysis/data/derived_data/05 - SHAP/ROC_LogR.png", format='png', dpi=600, bbox_inches='tight', transparent=True)
+plt.show()
+
+# Confusion matrix
+print("🔹 Confusion matrix :\n")
+cm = confusion_matrix(y_test, y_pred)
+print(cm)
+
+# Plot
+plt.figure(figsize=(6, 5))
+sns.heatmap(cm, annot=True, fmt='d', cmap='Blues', cbar=False,
+            xticklabels=["Absence", "Presence"],
+            yticklabels=["Absence", "Presence"])
+
+plt.xlabel("Predicted")
+plt.ylabel("Real")
+plt.title("Confusion matrix")
+
+# Metrics box
+metrics_text = (
+    f"Accuracy  = {acc:.2f}\n"
+    f"Precision = {prec:.2f}\n"
+    f"Recall    = {rec:.2f}\n"
+    f"F1-score  = {f1:.2f}"
+)
+
+# Plot the box
+plt.gcf().text(0.8, 0.82, metrics_text, fontsize=8, bbox=dict(facecolor='white', edgecolor='black'))
+
+plt.tight_layout()
+plt.savefig("./analysis/data/derived_data/05 - SHAP/Confusion_matrix_LogR.pdf", format='pdf', bbox_inches='tight')
+plt.savefig("./analysis/data/derived_data/05 - SHAP/Confusion_matrix_LogR.png", format='png', dpi=600, bbox_inches='tight', transparent=True)
+plt.show()
+
+# Shap model coefficeint
+print("\n🔹 Model coefficients :")
+for i in range(X.shape[1]):
+    print(f"{X.columns[i]} = {model.coef_[0][i]:.5f}")
+```
+
+```{python evaluation hide SHAP, echo = FALSE, warning = FALSE, message = FALSE}
+# 4 . Model evaluation
+
+# Prediction
+y_pred = model.predict(X_test)
+
+# Prediction (probability)
+y_prob = model.predict_proba(X_test)[:, 1]
+
+acc = accuracy_score(y_test, y_pred)
+prec = precision_score(y_test, y_pred)
+rec = recall_score(y_test, y_pred)
+f1 = f1_score(y_test, y_pred)
+
+# Evaluation
+print("🔹 Accuracy :", acc)
+print("🔹 AUC      :", roc_auc_score(y_test, y_prob))
+print("\n🔹 Classification report :\n")
+print(classification_report(y_test, y_pred))
+
+y_prob = model.predict_proba(X_test)[:, 1]
+
+# ROC
+fpr, tpr, thresholds = roc_curve(y_test, y_prob)
+auc = roc_auc_score(y_test, y_prob)
+
+# Affichage graphique
+plt.figure(figsize=(6, 5))
+plt.plot(fpr, tpr, label=f"AUC = {auc:.3f}", color="darkorange")
+plt.plot([0, 1], [0, 1], linestyle="--", color="grey")
+plt.xlabel("Rate of false positives (1 - Specificity)")
+plt.ylabel("Rate of real positives (Sensibility)")
+plt.title("ROC curve")
+plt.legend()
+plt.grid(True)
+plt.tight_layout()
+plt.show()
+
+# Confusion matrix
+print("🔹 Confusion matrix :\n")
+cm = confusion_matrix(y_test, y_pred)
+print(cm)
+
+# Plot
+plt.figure(figsize=(6, 5))
+sns.heatmap(cm, annot=True, fmt='d', cmap='Blues', cbar=False,
+            xticklabels=["Absence", "Presence"],
+            yticklabels=["Absence", "Presence"])
+
+plt.xlabel("Predicted")
+plt.ylabel("Real")
+plt.title("Confusion matrix")
+
+# Metrics box
+metrics_text = (
+    f"Accuracy  = {acc:.2f}\n"
+    f"Precision = {prec:.2f}\n"
+    f"Recall    = {rec:.2f}\n"
+    f"F1-score  = {f1:.2f}"
+)
+
+# Plot the box
+plt.gcf().text(0.8, 0.82, metrics_text, fontsize=8, bbox=dict(facecolor='white', edgecolor='black'))
+
+plt.tight_layout()
+plt.show()
+
+# Shap model coefficeint
+print("\n🔹 Model coefficients :")
+for i in range(X.shape[1]):
+    print(f"{X.columns[i]} = {model.coef_[0][i]:.5f}")
+```
+
+We also provided a plot of the regression curve for each variables.
+
+```{python curves SHAP}
+# 5 . Curve of the regression model
+for feature in X_test.columns:
+    print(f"Linear regression model : {feature}")
+    shap.partial_dependence_plot(
+        feature,
+        model.predict,
+        X_test,
+        ice=False,
+        model_expected_value=True,
+        feature_expected_value=True,
+    )
+```
+
+## SHAP model
+
+### Model tuning and preparation
+
+The SHAP is designed to explain artificial intelligence (XAI) decisions inside a model [@strumbelj_explaining_2014]. This approach is based on the Shapley value [@kuhn_17_1953], used in theory games to assess each player's contribution to the game [@ichiishi_6_1983]. In machine learning models, it can be used to see each variable's contribution to the model [@lipovetsky_analysis_2001, @strumbelj_explaining_2014, @fan_settlement_2025]. We used the following Shapley value formula [@kuhn_17_1953, @ichiishi_6_1983]:
+
+$$
+{{\rm{\phi }}}_{i}\left(f\right)=\sum _{S\subseteq N\setminus \{i\}}\frac{\left|S\right|!\left(\left|n\right|-\left|S\right|-1\right)!}{\left|n\right|!}\left[f\left(S\cup \{i\}\right)-f\left(S\right)\right]
+$$ 
+
+with:
+
+-   $i$ = the variable analysed.
+-   $n$ = all the features of the model.
+-   $S$ = is a subset of all variables excluding $i$.
+-   $f(S)$ = the prediction model using only the S variables. In case of values instead of model, $f$ is replaced by $v$.
+
+The SHAP is computed with `shap.Explainer` from the `shap` package [@lundberg_shap_2025], using default settings on the training data and then applied on the test data.
+
+```{python shap model SHAP}
+# 6 . SHAP model
+# Compute the SHAP values for the linear model
+explainer = shap.Explainer(model.predict, X_train)
+shap_values = explainer(X_test)
+```
+
+### SHAP figures
+
+After the model computing we selected several plot `shap.summary_plot` to have an idea of each variables influence on the model for every periods.
+
+```{python shap plots 1 SHAP, eval = FALSE}
+# 7 . SHAP summary
+era_test = era.loc[X_test.index]
+
+shap.summary_plot(shap_values, X_test, show=False)
+plt.title(f"All", loc='left', fontsize=14, fontweight='bold')
+plt.xlim(-0.8, 0.8)
+plt.savefig(f"./analysis/data/derived_data/05 - SHAP/SAHP_summary_all_period.pdf", format='pdf', bbox_inches='tight')
+plt.savefig(f"./analysis/data/derived_data/05 - SHAP/SAHP_summary_all_period.png", format='png', dpi=600, bbox_inches='tight', transparent=True)
+plt.show()
+
+for period in ["EBA", "MBA", "LBA", "IA"] :
+    mask = era_test == period
+    X_subset = X_test[mask]
+    shap_subset = shap_values[mask.to_numpy()]
+
+    # Create the SHAP plot
+    shap.summary_plot(shap_subset, X_subset, show=False)
+
+    # Title
+    plt.title(f"{period}", loc='left', fontsize=14, fontweight='bold')
+
+    # Plot the limit
+    plt.xlim(-0.8, 0.8)
+
+    # Save and show
+    plt.savefig(f"./analysis/data/derived_data/05 - SHAP/SAHP_summary_{period}_period.pdf", format='pdf', bbox_inches='tight')
+    plt.savefig(f"./analysis/data/derived_data/05 - SHAP/SAHP_summary_{period}_period.png", format='png', dpi=600, bbox_inches='tight', transparent=True)
+    plt.show()
+```
+
+```{python shap plots 1 hide SHAP, echo = FALSE}
+# 7 . SHAP summary
+era_test = era.loc[X_test.index]
+
+shap.summary_plot(shap_values, X_test, show=False)
+plt.title(f"All", loc='left', fontsize=14, fontweight='bold')
+plt.xlim(-0.8, 0.8)
+
+plt.show()
+
+for period in ["EBA", "MBA", "LBA", "IA"] :
+    mask = era_test == period
+    X_subset = X_test[mask]
+    shap_subset = shap_values[mask.to_numpy()]
+
+    # Create the SHAP plot
+    shap.summary_plot(shap_subset, X_subset, show=False)
+
+    # Title
+    plt.title(f"{period}", loc='left', fontsize=14, fontweight='bold')
+
+    # Plot the limit
+    plt.xlim(-0.8, 0.8)
+    plt.show()
+```
+
+The graph can be read this way: the $X$ axis shows the variable's impact on the model; red values (**1**) indicate positive effects (sites), and blue values (**0**) indicate null effects (non-sites). **The more a dot is located on the left, the more a higher value of this variable will tend to predict a null (0) observation**. And on the opposite, **the more to the right a dot is, the higher value of this variable induces a positive (1) prediction**. In the *All* category, higher values for *Distance to water* tend to influence the model's null prediction. Several patterns can be seen from the graphs:
+
+- For **All data**: The *Distance to water* is the most contrasted variable. A lower value will lead to a lower probability of prediction. In other words, a small distance to water encourages settlement installation. It is similar to *Distance to road* and *Precipitations*, *I~prod~ actual* to a lesser extent. Indeed, *precipitation* values are more concentrated near **0**, indicating a small influence of the variable on the model. The *Oak suitability* and *Palaeosol* also show a similar pattern, but SHAP does not work efficiently with discrete data, as the data are only scaled. At the opposite *MRVBF*, *TPI*, *Temperatures*, and *I~prod~ potential* with higher values will lead to a higher probability of having a positive value at a site. Other variables also have a similar tendency, but with a smaller influence on the model, *TWI* and *NDWI*. Same as for the *Oak suitability*, two other discrete variables, *Geohydrology*, *Geology*, and *Geomorphology*, also have a small tendency of positive influence on site probability, but their non-numeric nature makes interpretation with SHAP difficult. The *Aspect*, *Slope*, *NDVI*, or *SQI* variables show no clear trend or influence on the model because they are positioned on the **0** axis. Other periodic trends can also be seen:
+
+- For the **Early Bronze Age**: A smaller tendency of more pronounced difference in the *Road distance* and *Precipitation* variables, influencing the prediction of the classes.
+
+- For the **Middle Bronze Age**, the *TPI* values are less clearly separated than in other periods, with a high peak in both site and non-site predictions at **0-0.1**. The *Oak suitability* and *Geohydrology* values are also more pronounced between positive and null predictions.
+
+- For the **Late Bronze Age**, due to the limited number of observations, it is difficult to interpret values for this period. However, we can see that for the most influential categories, *Water distance*, *Road distance*, *TPI*, and *MRVBF*, the separation between positive and null values is more pronounced or at least is more visible than for other periods.
+
+- For the **Iron Age**, the only major change is a relatively smaller distinction in the *Road distance* and *TPI* variables for site prediction. Inducing a less contrasted prediction result for high or low values of the variable.
+
+```{python shap plots 2 SHAP, eval = FALSE}
+# 8 . SHAP barplot
+# SHAP dataframe : colonnes = features, + colonne 'era'
+shap_df = pd.DataFrame(shap_values.values, columns=X_test.columns)
+shap_df.index = X_test.index
+shap_df['era'] = era_test
+
+# Mean values
+shap_summary = shap_df.groupby('era').apply(lambda d: d.iloc[:, :-1].abs().mean()).T
+
+# Re-organise the order
+desired_order = ["EBA", "MBA", "LBA", "IA"]
+shap_summary = shap_summary[desired_order]
+
+# Mean over all period
+global_importance = shap_summary.sum(axis=1)
+
+# Decreasing variable importance
+shap_summary = shap_summary.loc[global_importance.sort_values(ascending=False).index]
+
+# Plot
+shap_summary.plot(
+    kind='barh',
+    stacked=True,
+    colormap='viridis',  
+    figsize=(10, 8),
+    edgecolor='black'
+)
+
+plt.title("SHAP importance for each variables per period", fontsize=15, fontweight='bold')
+plt.xlabel("MEAN SAHP importance")
+plt.gca().invert_yaxis() 
+plt.legend(title="Period", bbox_to_anchor=(0.86, 0), fontsize=14, loc='lower left')
+plt.tight_layout()
+plt.savefig(f"./analysis/data/derived_data/05 - SHAP/SAHP_barplot.pdf", format='pdf', bbox_inches='tight')
+plt.savefig(f"./analysis/data/derived_data/05 - SHAP/SAHP_barplot.png", format='png', dpi=600, bbox_inches='tight', transparent=True)
+plt.show()
+```
+
+```{python shap plots 2 hide SHAP, echo = FALSE}
+# 8 . SHAP barplot
+# SHAP dataframe : colonnes = features, + colonne 'era'
+shap_df = pd.DataFrame(shap_values.values, columns=X_test.columns)
+shap_df.index = X_test.index
+shap_df['era'] = era_test
+
+# Mean values
+shap_summary = shap_df.groupby('era').apply(lambda d: d.iloc[:, :-1].abs().mean()).T
+
+# Re-organise the order
+desired_order = ["EBA", "MBA", "LBA", "IA"]
+shap_summary = shap_summary[desired_order]
+
+# Mean over all period
+global_importance = shap_summary.sum(axis=1)
+
+# Decreasing variable importance
+shap_summary = shap_summary.loc[global_importance.sort_values(ascending=False).index]
+
+# Plot
+shap_summary.plot(
+    kind='barh',
+    stacked=True,
+    colormap='viridis',  
+    figsize=(10, 8),
+    edgecolor='black'
+)
+
+plt.title("SHAP importance for each variables per period", fontsize=15, fontweight='bold')
+plt.xlabel("MEAN SAHP importance")
+plt.gca().invert_yaxis() 
+plt.legend(title="Period", bbox_to_anchor=(0.86, 0), fontsize=14, loc='lower left')
+plt.tight_layout()
+plt.show()
+
+```
+
+To capture all variable influences not in the model, we also computed a `shap_summary.plot` with the `barh` option. This barplot enable us to see a strong influence of *Water distance* (**30%** of the model influence in case of Iron Age) followed - from far - by *MRVBF*, *TPI*, and *Road distance* variables. Between each periods the influence of each variables do not change much excepted for (over **25%** of variance compared to the mean for all periods):
+
+-   Higher influence of *TPI* (**25%** higher than the mean of the rest), *Precipitation* (**38%**), *I~prod~ actual* (**51%**), *TWI* (**25%**), *NDWI* (**25%**), *NDVI* (**34%**), and *SQI* (**25%**) for Early Bronze Age.
+-   Lower influence of *Precipitation* (**-29%**), *I~prod~ actual* (**-29%**), *NDWI* (**-32%**), *Slope* (**- 30%**), and *NDVI* (**-26%**) for Late Bronze Age.
+-   Lower influence of *SQI* (**-36%**) for Iron Age.
+
+```{r shap summary table SHAP, echo = FALSE}
+
+x <- py$shap_summary
+row_means <- rowMeans(x)
+x1 <- x
+
+for (col in colnames(x)) {
+  new_col <- paste0(col, ".ratio")
+  x[[new_col]] <- (x[[col]] / sum(x[[col]]))
+}
+
+
+for (col in colnames(x1)) {
+  new_col <- paste0(col, ".percent.over.mean")
+  x[[new_col]] <- (x[[col]] / row_means) * 100
+}
+
+x <- round(x, digit = 3)
+
+
+x$EBA.percent.over.mean <- ifelse(x$EBA.percent.over.mean < 75 | x$EBA.percent.over.mean > 125,
+                   cell_spec(x$EBA.percent.over.mean, "html", background = "lightgreen"),
+                   as.character(x$EBA.percent.over.mean))
+x$MBA.percent.over.mean <- ifelse(x$MBA.percent.over.mean < 75 | x$MBA.percent.over.mean > 125,
+                   cell_spec(x$MBA.percent.over.mean, "html", background = "lightgreen"),
+                   as.character(x$MBA.percent.over.mean))
+x$LBA.percent.over.mean <- ifelse(x$LBA.percent.over.mean < 75 | x$LBA.percent.over.mean > 125,
+                   cell_spec(x$LBA.percent.over.mean, "html", background = "lightgreen"),
+                   as.character(x$LBA.percent.over.mean))
+x$IA.percent.over.mean <- ifelse(x$IA.percent.over.mean < 75 | x$IA.percent.over.mean > 125,
+                   cell_spec(x$IA.percent.over.mean, "html", background = "lightgreen"),
+                   as.character(x$IA.percent.over.mean))
+
+
+kable(x, col.names = c("EBA", "MBA", "LBA", "IA", "EBA ratio", "MBA ratio", "LBA ratio", "IA ratio", 
+                       "EBA percent", "MBA percent", "LBA percent", "IA percent"),
+      caption = "SHAP value influence table with ratio and percent over the mean", "html", escape = FALSE)%>% 
+  kable_styling(full_width = TRUE)
+```
+
+```{python shap plots 3 SHAP, eval = FALSE}
+# 9 . SHAP heatmaps
+shap.plots.heatmap(shap_values, show=False)
+plt.title(f"All", loc='left', fontsize=14, fontweight='bold')
+plt.savefig(f"./analysis/data/derived_data/05 - SHAP/SAHP_heatmap_all_period.pdf", format='pdf', bbox_inches='tight')
+plt.savefig(f"./analysis/data/derived_data/05 - SHAP/SAHP_heatmap_all_period.png", format='png', dpi=600, bbox_inches='tight', transparent=True)
+plt.show()
+
+for period in ["EBA", "MBA", "LBA", "IA"] :
+    mask = era_test == period
+    X_subset = X_test[mask]
+    shap_subset = shap_values[mask.to_numpy()]
+
+    # Create the plot
+    shap.plots.heatmap(shap_subset, show=False)
+
+    # Title
+    plt.title(f"{period}", loc='left', fontsize=14, fontweight='bold')
+
+    # Plot
+    plt.savefig(f"./analysis/data/derived_data/05 - SHAP/SAHP_heatmap_{period}_period.pdf", format='pdf', bbox_inches='tight')
+    plt.savefig(f"./analysis/data/derived_data/05 - SHAP/SAHP_heatmap_{period}_period.png", format='png', dpi=600, bbox_inches='tight', transparent=True)
+    plt.show()
+
+```
+
+```{python shap plots 3 hide SHAP, echo = FALSE}
+# 9 . SHAP heatmaps
+shap.plots.heatmap(shap_values, show=False)
+plt.title(f"All", loc='left', fontsize=14, fontweight='bold')
+plt.show()
+
+for period in ["EBA", "MBA", "LBA", "IA"] :
+    mask = era_test == period
+    X_subset = X_test[mask]
+    shap_subset = shap_values[mask.to_numpy()]
+
+    # Create the plot
+    shap.plots.heatmap(shap_subset, show=False)
+
+    # Title
+    plt.title(f"{period}", loc='left', fontsize=14, fontweight='bold')
+
+    # Plot
+    plt.show()
+
+```
+
+The heat map generated with `shap.plots.heatmap` is more difficult to interpret. **The denser the colour is the higher or lower the probability of having a true prediction is**. The new element arises from the observation of a cluster of values that had not been observed before. Indeed, *TPI* present a reddish cluster with a small peak. The strongest correlation remain for the *Water distance* were two opposite colours faces on the right and left side.
+
+### Additional figures
+
+Other plots were computed with the Python `shap.force_plot(shap_values)` function, but they only work with the JavaScript adaptation, not available on quarto `shap.initjs()`. The interactive figures are accessible in `Github/data/code/Python/SHAP.ipynb`.
+
+```{python shap plots aditionnal SHAP, eval = FALSE}
+shap.initjs()
+shap.force_plot(shap_values)
+
+mask = era_test == 'EBA'
+X_subset = X_test[mask]
+shap_subset = shap_values[mask.to_numpy()]
+shap.force_plot(shap_subset)
+
+mask = era_test == 'MBA'
+X_subset = X_test[mask]
+shap_subset = shap_values[mask.to_numpy()]
+shap.force_plot(shap_subset)
+
+mask = era_test == 'LBA'
+X_subset = X_test[mask]
+shap_subset = shap_values[mask.to_numpy()]
+shap.force_plot(shap_subset)
+
+mask = era_test == 'IA'
+X_subset = X_test[mask]
+shap_subset = shap_values[mask.to_numpy()]
+shap.force_plot(shap_subset)
+
+shap.plots.force(shap_values[0])
+
+shap.plots.waterfall(shap_values[0])
+
+shap.plots.force(shap_values[10])
+
+shap.plots.waterfall(shap_values[10])
+```

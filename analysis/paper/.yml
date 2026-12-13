@@ -1,0 +1,6 @@
+format:
+  pdf:
+    keep-tex: true
+    include-in-header:
+      text: |
+        \newcommand{\ascline}[3]{\noalign{\global\arrayrulewidth #1}\arrayrulecolor[HTML]{#2}\hline}

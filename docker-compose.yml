@@ -1,0 +1,44 @@
+# Usage after cloning the repository:
+#   docker compose up --build        # RStudio (8787) + JupyterLab (8888)
+#   docker compose up rstudio        # RStudio only
+#
+# Optional settings can be put in a ".env" file next to this file
+# (see .env.example):
+#   DOWNLOAD_DATA=0                  # do not download the data while building
+#   DATA_SOURCE=./analysis/data      # use your own local data folder
+#
+# By default, the first build downloads the data from FDAT (VPN may be
+# required) and restores the R packages: it takes a while, later starts
+# are instant.
+
+x-build: &build
+  context: .
+  args:
+    DOWNLOAD_DATA: ${DOWNLOAD_DATA:-1}
+
+services:
+  rstudio:
+    build: *build
+    image: soil-quality-apm:latest
+    ports:
+      - "127.0.0.1:8787:8787"   # reachable from this machine only
+    environment:
+      - DISABLE_AUTH=true        # no login: safe only because of the 127.0.0.1 binding
+    volumes:
+      - ./:/home/rstudio/project
+      - ${DATA_SOURCE:-soil_data}:/home/rstudio/project/analysis/data
+    command: /init
+
+  jupyter:
+    build: *build                # same image: lets "compose up" work on a fresh clone
+    image: soil-quality-apm:latest
+    ports:
+      - "127.0.0.1:8888:8888"
+    volumes:
+      - ./:/home/rstudio/project
+      - ${DATA_SOURCE:-soil_data}:/home/rstudio/project/analysis/data
+    working_dir: /home/rstudio/project
+    command: jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root --IdentityProvider.token=''
+
+volumes:
+  soil_data:

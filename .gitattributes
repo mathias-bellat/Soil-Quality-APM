@@ -1,0 +1,7 @@
+# Force LF line endings so scripts work inside the Linux container,
+# even when the repository is cloned or edited on Windows.
+*.sh     text eol=lf
+*.py     text eol=lf
+*.yml    text eol=lf
+*.yaml   text eol=lf
+Dockerfile text eol=lf

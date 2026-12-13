@@ -1,0 +1,1839 @@
+---
+bibliography: references.bib
+---
+
+```{r setup Iprod, echo=FALSE, warning=FALSE, message=FALSE}
+library(pacman)
+pacman::p_unload(pacman::p_loaded(), character.only = TRUE)
+pacman::p_load(knitr, ggplot2, terra)
+knitr::opts_knit$set(root.dir = "/home/mathias/Bureau/JAMT/Soil-Quality-APM/")
+save_dir <- file.path("/home/mathias/Bureau/JAMT/Soil-Quality-APM/analysis/data/derived_data/01 - Soil Indexes/Iprod")
+```
+
+# Iprod {#Iprod}
+
+This first chapter is on computing the *I*~prod~ soil index from @vogel_quantitative_2019. We computed the *I*~prod~ potential based on the soil's potential quality, mainly its physical properties, and we also established the *I*~prod~ actual, referring to the soil's actual state.
+
+## Environment setup
+
+```{r env Iprod, eval= FALSE}
+
+# 0 Environment setup ##########################################################
+
+# 0.1 Prepare environment ======================================================
+
+# Folder check
+getwd()
+
+# Set folder direction
+save_dir <- file.path(getwd(),"/analysis/data/derived_data/01 - Soil Indexes/Iprod")
+setwd(dir="./analysis/data/raw_data/01 - Soil Indexes/Iprod")
+
+# Clean up workspace
+rm(list = ls(all.names = TRUE))
+
+# 0.2 Install packages =========================================================
+
+install.packages("pacman") #Install and load the "pacman" package (allow easier download of packages)
+library(pacman)
+pacman::p_load(pastclim, terra, sf, httr, geodata) # Specify required packages and download it if needed
+
+library(remotes)
+install_github("PredictiveEcology/SpaDES.tools", dependencies = TRUE)
+library(SpaDES.tools)
+
+# 0.3 Show session infos =======================================================
+
+sessionInfo()
+```
+
+```         
+R version 4.6.2 (2026-10-29)
+Platform: x86_64-pc-linux-gnu
+Running under: Rocky Linux 8.10 (Green Obsidian)
+
+Matrix products: default
+BLAS:   /usr/lib/libblas.so.3.12.0 
+LAPACK: /usr/lib/liblapack.so.3.12.0  LAPACK version 3.12.0
+
+locale:
+ [1] LC_CTYPE=fr_FR.UTF-8       LC_NUMERIC=C               LC_TIME=fr_FR.UTF-8        LC_COLLATE=fr_FR.UTF-8     LC_MONETARY=fr_FR.UTF-8    LC_MESSAGES=fr_FR.UTF-8   
+ [7] LC_PAPER=fr_FR.UTF-8       LC_NAME=C                  LC_ADDRESS=C               LC_TELEPHONE=C             LC_MEASUREMENT=fr_FR.UTF-8 LC_IDENTIFICATION=C       
+
+time zone: Europe/Paris
+tzcode source: system (glibc)
+
+attached base packages:
+[1] stats     graphics  grDevices datasets  utils     methods   base     
+
+other attached packages:
+ [1] SpaDES.tools_2.2.0 remotes_2.5.0      cli_3.6.6          sf_1.1-3           terra_1.9-60       stringr_1.6.0      dplyr_1.2.1        ggplot2_4.0.4      soiltexture_1.5.3 
+[10] psych_2.6.9       
+
+loaded via a namespace (and not attached):
+ [1] gtable_0.3.6        xfun_0.62           raster_3.6-32       htmlwidgets_1.6.4   gargle_1.7.0        lattice_0.23-1      vctrs_0.7.3         tools_4.6.2         crosstalk_1.2.2    
+[10] generics_0.1.4      stats4_4.6.2        parallel_4.6.2      tibble_3.3.1        proxy_0.4-29        pacman_0.5.1        pkgconfig_2.0.3     KernSmooth_2.23-27  data.table_1.18.6.1
+[19] checkmate_2.3.4     satellite_1.0.6     RColorBrewer_1.1-3  S7_1.0.0            leaflet_2.2.3       lifecycle_1.0.5     compiler_4.6.2      farver_2.1.2        mnormt_2.1.2       
+[28] reproducible_3.2.1  codetools_0.2-20    htmltools_0.5.9     class_7.3-24        yaml_2.3.12         pillar_1.11.1       MASS_7.3-66         classInt_0.4-11     fpCompare_0.2.6    
+[37] nlme_3.1-171        tidyselect_1.2.1    digest_0.6.39       stringi_1.8.9       purrr_1.2.2         fastmap_1.2.0       grid_4.6.2          magrittr_2.0.5      base64enc_0.1-6    
+[46] leafem_0.2.5        e1071_1.7-17        withr_3.0.3         backports_1.5.1     scales_1.4.0        rappdirs_0.3.4      sp_2.2-4            lobstr_1.2.2        rmarkdown_2.32     
+[55] otel_0.3.0          png_0.1-9           evaluate_1.0.5      knitr_1.52          tcltk_4.6.2         rlang_1.3.0         Rcpp_1.1.2          glue_1.8.1          DBI_1.3.0          
+```
+
+## Import and prepare the data
+
+We used data from the supplementary material [@bellat_soil_2025] of Bellat et al. @bellat_soil_2026. While the `Prediction_depth.tif`  layer comes from the folder `08 - Soil depth` of the deposit, the `soil_info` folder contains all soil information for the five depth increments (0 - 10 - 30 - 50 - 70 - 100 cm). This data is not available on our deposit but can be freely downloaded and reused (CC-BY 4.0) from the deposit mentioned above. The water balance has already been computed in the previous [chapter from the API](/02_data_process.qmd#API).
+
+We will gather all the rasters into each depth increment and then create an extra layer for the Water balance, which will hold all the final mapping info from the mean of the different soil depth values. Finally, we also need to organise the order of the other maps for easier use (e.g., all textures follow one another).
+
+For all our geodata processing, we used only the `terra` package's functions [@hijmans_terra_2025].
+
+```{r Inputs Iprod, eval = FALSE}
+# 01 Import data sets ##########################################################
+
+# 01.1 Import soils depths =====================================================
+depth <- rast("./Prediction_depth.tif")
+
+# 01.2 Import soils infos for different depths =================================
+
+# Soil from 0 - 10cm depth
+rlist <- list.files("./soil_info/0_10", full.names=T)
+rlist1 <- rlist[c(1,3,8)]
+rlist1 <- rast(rlist1)
+rlist2 <- rlist[c(2,9,10)]
+rlist2 <- rast(rlist2)
+rlist2 <- resample(rlist2, rlist1[[1]])
+zero <- c(rlist1, rlist2)
+
+# Soil from 10 - 30cm depth
+rlist <- list.files("./soil_info/10_30/", full.names=T)
+rlist1 <- rlist[c(1,3,8)]
+rlist1 <- rast(rlist1)
+rlist2 <- rlist[c(2,9,10)]
+rlist2 <- rast(rlist2)
+rlist2 <- resample(rlist2, rlist1[[1]])
+ten <- c(rlist1, rlist2)
+
+# Soil from 30 - 50cm depth
+rlist <- list.files("./soil_info/30_50/", full.names=T)
+rlist1 <- rlist[c(1,3,8)]
+rlist1 <- rast(rlist1)
+rlist2 <- rlist[c(2,9,10)]
+rlist2 <- rast(rlist2)
+rlist2 <- resample(rlist2, rlist1[[1]])
+thirty <- c(rlist1, rlist2)
+
+# Soil from 50 - 70cm depth
+rlist <- list.files("./soil_info/50_70/", full.names=T)
+rlist1 <- rlist[c(1,3,8)]
+rlist1 <- rast(rlist1)
+rlist2 <- rlist[c(2,9,10)]
+rlist2 <- rast(rlist2)
+rlist2 <- resample(rlist2, rlist1[[1]])
+fifty <- c(rlist1, rlist2)
+
+# Soil from 70 - 100cm depth
+rlist <- list.files("./soil_info/70_100/", full.names=T)
+rlist1 <- rlist[c(1,3,8)]
+rlist1 <- rast(rlist1)
+rlist2 <- rlist[c(2,9,10)]
+rlist2 <- rast(rlist2)
+rlist2 <- resample(rlist2, rlist1[[1]])
+seventy <- c(rlist1, rlist2)
+
+# 01.3 Resample Wbal according to soil maps ====================================
+Wbal <- rast("./Water_balance.tif")
+
+resample_Wbal  <- resample(Wbal, depth, method ="bilinear")
+
+# 01.4 Organise the names and position of the raster ===========================
+
+Soil <- c(zero, ten, thirty, fifty, seventy, depth, resample_Wbal)
+
+names(Soil)
+
+Soil <- Soil[[c(3,1,2,5,6,4,9,7,8,11,12,10,15,13,14,17,18,16,21,19,20,23,24,22,
+                27,25,26,29,30,28,31,32)]] # Re-order the raster position
+```
+
+In order to have a smoother process of the data we split then into **25** tiles and the transformed them into a `data frame` for more practicity while running functions.
+
+```{r tiles Iprod, eval = FALSE}
+# 01.5 Divide the raster in tiles and df =======================================
+
+tiles <- list()
+cli_progress_bar(
+  format = "  Running tiles split {cli::pb_bar} {cli::pb_percent} [{cli::pb_current}/{cli::pb_total}] | \ ETA: {cli::pb_eta} - Time elapsed: {cli::pb_elapsed_clock}",
+  total = nlyr(Soil), clear = FALSE)
+for (i in 1:nlyr(Soil)) {
+  tiles[[i]] <- splitRaster(Soil[[i]], nx = 5, ny = 5)
+  cli_progress_update()
+}
+cli_progress_done()
+```
+
+```         
+Running tiles split ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [32/32] |  ETA:  0s - Time elapsed: 00:00:24.6
+```
+
+```{r tiles second Iprod, eval = FALSE}
+# 0 - 10 cm df
+x <- tiles[c(1:6)]
+zero <- list()
+for (i in 1:length(x[[1]])) {
+  zero[i] <- c(x[[1]][[i]], x[[2]][[i]], x[[3]][[i]], x[[4]][[i]],
+                        x[[5]][[i]], x[[6]][[i]])
+}
+
+zero_df <- list()
+for (i in 1:length(zero)) {
+zero_df[[i]] <- as.data.frame(zero[[i]], xy = TRUE)
+names(zero_df[[i]]) <- c("x", "y", "pH","CaCO3","Corg","Sand","Silt","Clay")
+}
+
+# 10 - 30 cm df
+x <- tiles[c(7:12)]
+ten <- list()
+for (i in 1:length(x[[1]])) {
+  ten[i] <- c(x[[1]][[i]], x[[2]][[i]], x[[3]][[i]], x[[4]][[i]],
+                   x[[5]][[i]], x[[6]][[i]])
+}
+
+ten_df <- list()
+for (i in 1:length(ten)) {
+  ten_df[[i]] <- as.data.frame(ten[[i]], xy = TRUE)
+  names(ten_df[[i]]) <- c("x", "y", "pH","CaCO3","Corg","Sand","Silt","Clay")
+}
+
+# 30 - 50 cm df
+x <- tiles[c(13:18)]
+thirty <- list()
+for (i in 1:length(x[[1]])) {
+  thirty[i] <- c(x[[1]][[i]], x[[2]][[i]], x[[3]][[i]], x[[4]][[i]],
+                  x[[5]][[i]], x[[6]][[i]])
+}
+
+thirty_df <- list()
+for (i in 1:length(thirty)) {
+  thirty_df[[i]] <- as.data.frame(thirty[[i]], xy = TRUE)
+  names(thirty_df[[i]]) <- c("x", "y", "pH","CaCO3","Corg","Sand","Silt","Clay")
+}
+
+# 50 - 70 cm df
+x <- tiles[c(19:24)]
+fifty <- list()
+for (i in 1:length(x[[1]])) {
+  fifty[i] <- c(x[[1]][[i]], x[[2]][[i]], x[[3]][[i]], x[[4]][[i]],
+                  x[[5]][[i]], x[[6]][[i]])
+}
+
+fifty_df <- list()
+for (i in 1:length(fifty)) {
+  fifty_df[[i]] <- as.data.frame(fifty[[i]], xy = TRUE)
+  names(fifty_df[[i]]) <- c("x", "y", "pH","CaCO3","Corg","Sand","Silt","Clay")
+}
+
+# 70 - 10 cm df
+x <- tiles[c(25:30)]
+seventy <- list()
+for (i in 1:length(x[[1]])) {
+  seventy[i] <- c(x[[1]][[i]], x[[2]][[i]], x[[3]][[i]], x[[4]][[i]],
+                  x[[5]][[i]], x[[6]][[i]])
+}
+
+seventy_df <- list()
+for (i in 1:length(seventy)) {
+  seventy_df[[i]] <- as.data.frame(seventy[[i]], xy = TRUE)
+  names(seventy_df[[i]]) <- c("x", "y", "pH","CaCO3","Corg","Sand","Silt","Clay")
+}
+
+# Extra infos
+x <- tiles[c(31:32)]
+info <- list()
+for (i in 1:length(x[[1]])) {
+  info[i] <- c(x[[1]][[i]], x[[2]][[i]])
+}
+
+info_df <- list()
+for (i in 1:length(info)) {
+  info_df[[i]] <- as.data.frame(info[[i]], xy = TRUE)
+  names(info_df[[i]]) <- c("x", "y", "depth", "Wbal")
+}
+
+# 01.6 save the infos ==========================================================
+
+# Create a list with all soil infos
+list <- list(info = info_df, zero = zero_df, ten = ten_df, thirty = thirty_df, 
+             fifty = fifty_df, seventy = seventy_df)
+
+save(list, file = file.path(save_dir, "save/Pre-process_Iprod.RData"))
+
+rm(list=setdiff(ls(), "save_dir"))
+```
+
+## Create the texture variable
+
+We will first split the list we created into the five depth increments. Then, we are computing the normalization for the texture to 100 % (there are pixels residuals at 99.99 %), with the function `TT.text.transf` before resizing the texture from the IUSS system [@iuss_working_group_wrb_world_2022] of size particle (0.002 - 0.063 - 2 mm) towards the USDA system [@usda_soil_2014] with different particle sizes (0.002 - 0.02 - 2 mm). Function comes from the `soiltexture` package [@moeys_soiltexture_2024].
+
+```{r texture Iprod, eval = FALSE}
+# 02 Prepare additional measurements ###########################################
+
+# 02.1 Import and merge data ===================================================
+load(file.path(save_dir, "save/Pre-process_Iprod.RData"))
+
+# 02.2 Convert the depth into 5 different groups ===============================
+
+for (i in 1:length(list$info)) {
+  list$info[[i]]$class <- ifelse(list$info[[i]]$depth <= 10, 0,
+                           ifelse(list$info[[i]]$depth <= 30, 1,
+                                  ifelse(list$info[[i]]$depth <= 50, 2,
+                                         ifelse(list$info[[i]]$depth <= 70, 3,4))))
+}
+
+# 02.3 Create the variable on texture ==========================================
+
+for (i in 2:6) {
+  t <- i - 1
+  cli_text("Running i = {.val {t}} ({.val {5}} layers)")
+  cli_progress_bar(
+    format = "Running texture {cli::pb_bar} {cli::pb_percent} [{cli::pb_current}/{cli::pb_total}] | \ ETA: {cli::pb_eta} - Time elapsed: {cli::pb_elapsed_clock}",
+    total = length(list[[1]]), clear = FALSE)
+  for (j in 1:length(list[[i]])) {
+    x_df <- list[[i]][[j]]
+    texture_df <- x_df[,c(6:8)]
+    colnames(texture_df) <- c("SAND","SILT", "CLAY")
+    texture_df <- TT.normalise.sum(texture_df, css.names =  c("SAND","SILT", "CLAY")) # Normalised on 100%
+    texture_resize <- TT.text.transf(
+      tri.data = texture_df, dat.css.ps.lim = c(0, 0.002, 0.063, 2),  # German system
+      base.css.ps.lim = c(0, 0.002, 0.02, 2) # IUSS system
+    ) #resize for 0.02 micron
+    colnames(texture_df) <- c("sand", "silt", "clay")
+    colnames(texture_resize) <- c("sand_res", "silt_res", "clay_res")
+    x_df <- cbind(x_df[,c(1:5)], texture_df, texture_resize)
+    list[[i]][[j]] <- x_df
+    cli_progress_update()
+  }
+  cli_progress_done()
+  cat("\n")
+}
+```
+
+```         
+Running i = 1 (5 layers)
+Running texture ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:15:51.4
+
+Running i = 2 (5 layers)
+Running texture ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:14:54.4
+
+Running i = 3 (5 layers)
+Running texture ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:14:4.6
+
+Running i = 4 (5 layers)
+Running texture ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:15:9.9
+
+Running i = 5 (5 layers)
+Running texture ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:16:58.8
+```
+
+In this step, we classify each pixel into soil texture classes. We first replace the different sub-classes from the German soil texture system [@ad-hoc-arbeitsgruppe_bodenkundliche_2024] that were not used in our process by merging them. Then, with the `TT.points.in.classes` function, from the `soiltexture` package once again [@moeys_soiltexture_2024], we classified each pixel according to the German or USDA standards [@ad-hoc-arbeitsgruppe_bodenkundliche_2024; @usda_soil_2014]. For the USDA classification system, we only needed topsoil (0 to 30 cm) for computing the textural map used in the [oak suitability map](/06_Oak.qmd#oak).
+
+```{r texture class BK94 Iprod, eval = FALSE}
+# 03 Create the texture class ##################################################
+# 03.1 Create a df with the texture class based on BK94 ========================
+
+# Replace non use texture class
+
+replacement_patterns <- c("Ls4" = "Ls", "Ls3" = "Ls", "Ls2" = "Ls", "Lt3" = "Lt", 
+"Lt2" = "Lt", "Ut4" = "Ut", "Ut3" = "Ut", "Ut2" = "Ut", "Su4" = "Su", "Su3" = "Su", 
+"Su2" = "Su", "Sl4" = "Sl", "Sl3" = "Sl", "Sl2" = "Sl", "St3" = "St", "St2" = "St")
+
+# Create the df base on the tt.point.classes function from soiltexture
+for (i in 2:6) {
+  t <- i - 1
+  cli_text("Running i = {.val {t}} ({.val {5}} layers)")
+  cli_progress_bar(
+    format = "Running soil texture {cli::pb_bar} {cli::pb_percent} [{cli::pb_current}/{cli::pb_total}] | \ ETA: {cli::pb_eta} - Time elapsed: {cli::pb_elapsed_clock}",
+    total = length(list[[1]]), clear = FALSE)
+  for (j in 1:length(list[[i]])) {
+    x_df <- list[[i]][[j]]
+    texture_df <- x_df[,c(6:8)]
+    colnames(texture_df) <- c("SAND","SILT", "CLAY")
+    texture_class <- as.data.frame(TT.points.in.classes( 
+    tri.data    = texture_df, 
+    class.sys   = "DE.BK94.TT"))
+    
+list[[i]][[j]]$texture_full <- apply(texture_class, 1, function(row) names(texture_class)[as.logical(row)])
+    
+# Replace the non used classes  
+list[[i]][[j]]$texture <- str_replace_all(list[[i]][[j]]$texture_full, replacement_patterns)
+cli_progress_update()
+  }
+  cli_progress_done()
+  cat("\n")
+}
+```
+
+```         
+Running i = 1 (5 layers)
+Running soil texture ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:03:12.4
+
+Running i = 2 (5 layers)
+Running soil texture ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:03:53.3
+
+Running i = 3 (5 layers)
+Running soil texture ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:04:09.3
+
+Running i = 4 (5 layers)
+Running soil texture ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:04:55.7
+
+Running i = 5 (5 layers)
+Running soil texture ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:03:26.4
+```
+
+```{r texture USDA Iprod, eval= FALSE}
+# 03.2 Create a df with the texture class based on USDA ========================
+length(list[[i]])
+for (i in 2:3) {
+  t <- i - 1
+  cli_text("Running i = {.val {t}} ({.val {2}} layers)")
+  cli_progress_bar(
+    format = "Running soil texture for oak map {cli::pb_bar} {cli::pb_percent} [{cli::pb_current}/{cli::pb_total}] | \\ ETA: {cli::pb_eta} - {cli::pb_elapsed_clock}", 
+    total = length(list[[i]]), clear = FALSE)
+  for (j in 1:length(list[[i]])) {
+    x_df <- list[[i]][[j]]
+    texture_df <- x_df[,c(9:11)]
+    colnames(texture_df) <- c("SAND","SILT", "CLAY")
+    texture_class <- as.data.frame(TT.points.in.classes( 
+      tri.data    = texture_df, 
+      class.sys   = "USDA.TT"))
+    
+    list[[i]][[j]]$texture_USDA <- apply(texture_class, 1, function(row) names(texture_class)[as.logical(row)])
+    cli_progress_update()
+  }
+  cli_progress_done()
+  cat("\n")
+}
+```
+
+```         
+Running i = 1 (2 layers)
+Running soil texture for oak map ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:01:27.9
+
+Running i = 2 (2 layers)
+Running soil texture for oak map ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:01:25.6
+```
+
+Only the [oak texture suitability map](/06_Oak.qmd#oak). We are selecting only the clayic, loamy, and clayic-loamy soil according to @bordbar_impact_2010.
+
+```{r oak texture Iprod, eval = FALSE}
+# 03.3 Export only the clay, loam and clayic-loam for oak ======================
+# We take the 10 - 30 interval as it is the most stable and present soil depth increment
+
+oak_texture_raster <- list()
+
+for (j in 1:length(list[[2]])) {
+oak_texture <- ifelse(list[[2]][[j]]$texture_USDA %in% c("Cl", "Lo","ClLo"), 1, 0)
+oak_texture <- as.data.frame(cbind(list[[2]][[j]]$x, list[[2]][[j]]$y, oak_texture))
+oak_texture_raster[[j]] <- rast(oak_texture, type = "xyz")
+}
+
+raster_final <- do.call(merge, oak_texture_raster)
+crs(raster_final) <- "EPSG:32638"
+plot(raster_final, main = "Oak (Quercus Brantii) suitability according to texture")
+```
+
+```{r oak texture hide Iprod, echo = FALSE}
+raster_final <- rast(file.path(save_dir, "maps/Oak_texture_map.tif"))
+plot(raster_final, main = "Oak (Quercus Brantii) suitability according to texture")
+```
+
+```{r oak texture bis Iprod, eval = FALSE}
+writeRaster(raster_final, file.path(save_dir, "maps/Oak_texture_map.tif"), overwrite=TRUE)
+
+# 03.4 save the infos ==========================================================
+
+save(list, file = file.path(save_dir, "save/Texture-process.RData"))
+rm(list=setdiff(ls(), "save_dir"))
+```
+
+## Pedotransfer functions
+
+We are now computing the **bulk density**, **Cation-exchange capacity**, and **soil erodibility (SE)** using three different pedotransfer functions adapted to our input data and study area (semi-arid climate).
+
+-   The bulk density (gr/cm^3^) function comes from @sevastas_predicting_2018, where it was implemented in Greece in a Mediterranean climate, achieving an RMSE = 0.12546.
+
+$$
+Bulk = 2.268 - 0.179\ln(Sand) - 0.345\ln(Corg)
+$$
+
+-   For the Cation-exchange capacity (cmol/kg), the formula comes from @khaledian_modeling_2017. They modelled the CEC on an Iraqi data set, achieving RMSE = 3.157 and R^2^ = 0.865.
+
+$$
+CEC = 39.964 + 0.339Clay - 0.453Silt - 0.296Sand + 0.964pH + 0.475Corg
+$$
+
+-   Finally, for the Soil erodibility (Mg.ha.h/MJ.ha.mm), we chose the @vaezi_developing_2016 function, which was performed on Northwestern Iran in a semi-arid region with an R^2^ = 0.82.
+
+$$
+SE = -959 \times 10^{-5} + 66 \times 10^{-5}Silt + 61 \times 10^{-5}Clay
+$$
+
+```{r pedotranfer Iprod, eval = FALSE}
+# 04 Compute basic pedotransfer functions ######################################
+
+load(file.path(save_dir, "save/Texture-process.RData"))
+
+# 04.1 Calculate the bulk density  =============================================
+
+# Based on Sevastas et al. 2018
+for (i in 2:6) {
+  for (j in 1:length(list[[i]])) {
+    list[[i]][[j]]$bulk <- 2.268 - (0.179 * log(list[[i]][[j]]$sand)) - (0.345 * log(list[[i]][[j]]$Corg)) 
+  }
+}
+
+# 04.2 Calculate the cation-exchange capacity (CEC)  ===========================
+
+# Based on Khaledian et al. 2017
+for (i in 2:6) {
+  for (j in 1:length(list[[i]])) {
+    list[[i]][[j]]$cec <- 39.964 + (0.339 * list[[i]][[j]]$clay) - (0.453 * list[[i]][[j]]$silt) - 
+      (0.296 * list[[i]][[j]]$sand) + (0.964 * list[[i]][[j]]$pH) + (0.475 * list[[i]][[j]]$Corg)
+  }
+}
+
+# 04.3 Calculate the soil erodibility in kg ha−1 (SE)  =========================
+
+# Based on Vaezi et al. 2016
+for (i in 2:6) {
+  for (j in 1:length(list[[i]])) {
+    list[[i]][[j]]$se <- (-959 * 10^-5) + (66 * 10^-5 * list[[i]][[j]]$silt) + 
+      (61 * 10^-5 * list[[i]][[j]]$clay) 
+  }
+}
+
+# 04.4 save the infos ==========================================================
+
+save(list, file = file.path(save_dir, "save/Pedotransfer-process.RData"))
+rm(list=setdiff(ls(), "save_dir"))
+```
+
+## *I*~prod~ potential function
+
+We first want to run the *I*~prod~ potential function from @vogel_quantitative_2019. This function results in a combination of water availability, plant rooting space, and energy supply, not used here. The function [@vogel_quantitative_2019, eq. 1] results in the following equation:
+
+$$
+I_{\rm{prod}} = f(I_{\rm{soil}},I_{\rm{water}},I_{\rm{energy}})
+$$
+
+### *I*~water~
+
+The first element is the *I*~water~ resulting in the water deficit, *W*~def~ [@vogel_quantitative_2019, eq. 3]. This equation is computed from the available water capacity from the soil texture in volume % *AWC*~texture~ and the water balance from local climatic variables, *W*~bal~ [@vogel_quantitative_2019, eq. 2].
+
+*AWC*~texture~ is computed based on @blume_bodenkundliches_2011 [p. 43] conversion table. The only specificity lies in the multi-depth computing phase, where we used the soil depth at each pixel location to determine whether to apply the equation.
+
+```{r AWC Iprod, eval = FALSE}
+# 05 Create the potential Iprod equation #######################################
+
+load(file.path(save_dir, "save/Pedotransfer-process.RData"))
+# 05.1 Available water capacity function =======================================
+
+# AWC conversion table from texture and bulk density (based on Blume et al. 2011 p.43)
+AWC <- function(soilClass, Bulk){
+  x <- as.data.frame(cbind(soilClass, Bulk))
+  for (i in 1:nrow(x)) {
+    
+    if (x$Bulk[i] < 1.2){
+      if(x$soilClass[i] == "Ss"){
+        x$values[i] <- 9
+      }
+      else if(x$soilClass[i] == "Sl"){
+        x$values[i] <- 21
+      }
+      else if(x$soilClass[i] == "Su"){
+        x$values[i] <- 24
+      }
+      else if(x$soilClass[i] == "Slu"){
+        x$values[i] <- 23
+      }
+      else if(x$soilClass[i] == "St"){
+        x$values[i] <- 18
+      }
+      else if(x$soilClass[i] == "Uu"){
+        x$values[i] <- 30
+      }
+      else if(x$soilClass[i] == "Us"){
+        x$values[i] <- 28
+      }
+      else if(x$soilClass[i] == "Uls"){
+        x$values[i] <- 24
+      }
+      else if(x$soilClass[i] == "Ut"){
+        x$values[i] <- 26
+      }
+      else if(x$soilClass[i] == "Ls"){
+        x$values[i] <- 21
+      }
+      else if(x$soilClass[i] == "Lt"){
+        x$values[i] <- 18
+      }
+      else if(x$soilClass[i] == "Lts"){
+        x$values[i] <- 17
+      }
+      else if(x$soilClass[i] == "Lu"){
+        x$values[i] <- 21
+      }
+      else if(x$soilClass[i] == "Tt"){
+        x$values[i] <- 20
+      }
+      else if(x$soilClass[i] == "Tl"){
+        x$values[i] <- 19
+      }
+      else if(x$soilClass[i] == "Tu2"){
+        x$values[i] <- 20
+      }
+      else if(x$soilClass[i] == "Tu3"){
+        x$values[i] <- 22
+      }
+      else if(x$soilClass[i] == "Tu4"){
+        x$values[i] <- 22
+      }
+      else if(x$soilClass[i] == "Ts2"){
+        x$values[i] <- 18
+      }
+      else if(x$soilClass[i] == "Ts3"){
+        x$values[i] <- 17
+      }
+      else if(x$soilClass[i] == "Ts4"){
+        x$values[i] <- 17
+      }
+    }
+    else if( 1.2 <= x$Bulk[i] & x$Bulk[i] <= 1.45){
+      if(x$soilClass[i] == "Ss"){
+        x$values[i] <- 9
+      }
+      else if(x$soilClass[i] == "Sl"){
+        x$values[i] <- 21
+      }
+      else if(x$soilClass[i] == "Su"){
+        x$values[i] <- 24
+      }
+      else if(x$soilClass[i] == "Slu"){
+        x$values[i] <- 23
+      }
+      else if(x$soilClass[i] == "St"){
+        x$values[i] <- 18
+      }
+      else if(x$soilClass[i] == "Uu"){
+        x$values[i] <- 30
+      }
+      else if(x$soilClass[i] == "Us"){
+        x$values[i] <- 28
+      }
+      else if(x$soilClass[i] == "Uls"){
+        x$values[i] <- 24
+      }
+      else if(x$soilClass[i] == "Ut"){
+        x$values[i] <- 26
+      }
+      else if(x$soilClass[i] == "Ls"){
+        x$values[i] <- 21
+      }
+      else if(x$soilClass[i] == "Lt"){
+        x$values[i] <- 18
+      }
+      else if(x$soilClass[i] == "Lts"){
+        x$values[i] <- 17
+      }
+      else if(x$soilClass[i] == "Lu"){
+        x$values[i] <- 21
+      }
+      else if(x$soilClass[i] == "Tt"){
+        x$values[i] <- 15
+      }
+      else if(x$soilClass[i] == "Tl"){
+        x$values[i] <- 14
+      }
+      else if(x$soilClass[i] == "Tu2"){
+        x$values[i] <- 15
+      }
+      else if(x$soilClass[i] == "Tu3"){
+        x$values[i] <- 17
+      }
+      else if(x$soilClass[i] == "Tu4"){
+        x$values[i] <- 17
+      }
+      else if(x$soilClass[i] == "Ts2"){
+        x$values[i] <- 15
+      }
+      else if(x$soilClass[i] == "Ts3"){
+        x$values[i] <- 17
+      }
+      else if(x$soilClass[i] == "Ts4"){
+        x$values[i] <- 17
+      }
+    }
+    else if (1.45 < x$Bulk[i] & x$Bulk[i] <= 1.65){
+      if(x$soilClass[i] == "Ss"){
+        x$values[i] <- 7
+      }
+      else if(x$soilClass[i] == "Sl"){
+        x$values[i] <- 18
+      }
+      else if(x$soilClass[i] == "Su"){
+        x$values[i] <- 21
+      }
+      else if(x$soilClass[i] == "Slu"){
+        x$values[i] <- 21
+      }
+      else if(x$soilClass[i] == "St"){
+        x$values[i] <- 16
+      }
+      else if(x$soilClass[i] == "Uu"){
+        x$values[i] <- 26
+      }
+      else if(x$soilClass[i] == "Us"){
+        x$values[i] <- 25
+      }
+      else if(x$soilClass[i] == "Uls"){
+        x$values[i] <- 22
+      }
+      else if(x$soilClass[i] == "Ut"){
+        x$values[i] <- 24
+      }
+      else if(x$soilClass[i] == "Ls"){
+        x$values[i] <- 16
+      }
+      else if(x$soilClass[i] == "Lt"){
+        x$values[i] <- 13
+      }
+      else if(x$soilClass[i] == "Lts"){
+        x$values[i] <- 14
+      }
+      else if(x$soilClass[i] == "Lu"){
+        x$values[i] <- 17
+      }
+      else if(x$soilClass[i] == "Tt"){
+        x$values[i] <- 13
+      }
+      else if(x$soilClass[i] == "Tl"){
+        x$values[i] <- 13
+      }
+      else if(x$soilClass[i] == "Tu2"){
+        x$values[i] <- 12
+      }
+      else if(x$soilClass[i] == "Tu3"){
+        x$values[i] <- 15
+      }
+      else if(x$soilClass[i] == "Tu4"){
+        x$values[i] <- 15
+      }
+      else if(x$soilClass[i] == "Ts2"){
+        x$values[i] <- 13
+      }
+      else if(x$soilClass[i] == "Ts3"){
+        x$values[i] <- 14
+      }
+      else if(x$soilClass[i] == "Ts4"){
+        x$values[i] <- 14
+      }
+    }
+    else {
+      if(x$soilClass[i] == "Ss"){
+        x$values[i] <- 7
+      }
+      else if(x$soilClass[i] == "Sl"){
+        x$values[i] <- 16
+      }
+      else if(x$soilClass[i] == "Su"){
+        x$values[i] <- 19
+      }
+      else if(x$soilClass[i] == "Slu"){
+        x$values[i] <- 19
+      }
+      else if(x$soilClass[i] == "St"){
+        x$values[i] <- 13
+      }
+      else if(x$soilClass[i] == "Uu"){
+        x$values[i] <- 23
+      }
+      else if(x$soilClass[i] == "Us"){
+        x$values[i] <- 22
+      }
+      else if(x$soilClass[i] == "Uls"){
+        x$values[i] <- 21
+      }
+      else if(x$soilClass[i] == "Ut"){
+        x$values[i] <- 22
+      }
+      else if(x$soilClass[i] == "Ls"){
+        x$values[i] <- 14
+      }
+      else if(x$soilClass[i] == "Lt"){
+        x$values[i] <- 11
+      }
+      else if(x$soilClass[i] == "Lts"){
+        x$values[i] <- 11
+      }
+      else if(x$soilClass[i] == "Lu"){
+        x$values[i] <- 15
+      }
+      else if(x$soilClass[i] == "Tt"){
+        x$values[i] <- 12
+      }
+      else if(x$soilClass[i] == "Tl"){
+        x$values[i] <- 11
+      }
+      else if(x$soilClass[i] == "Tu2"){
+        x$values[i] <- 10
+      }
+      else if(x$soilClass[i] == "Tu3"){
+        x$values[i] <- 13
+      }
+      else if(x$soilClass[i] == "Tu4"){
+        x$values[i] <- 13
+      }
+      else if(x$soilClass[i] == "Ts2"){
+        x$values[i] <- 12
+      }
+      else if(x$soilClass[i] == "Ts3"){
+        x$values[i] <- 11
+      }
+      else if(x$soilClass[i] == "Ts4"){
+        x$values[i] <- 11}
+    }
+    
+  }
+  return(x$values)
+}
+
+# 05.2 Compute AWC function on layers ==========================================
+
+for (i in 2:6) {
+  t <- i - 1
+  cli_text("Running i = {.val {t}} ({.val {5}} layers)")
+  cli_progress_bar(
+    format = "Running AWC {cli::pb_bar} {cli::pb_percent} [{cli::pb_current}/{cli::pb_total}] | \ ETA: {cli::pb_eta} - Time elapsed: {cli::pb_elapsed_clock}",
+    total = length(list[[1]]), clear = FALSE)
+  for (j in 1:length(list[[i]])) {
+    list[[i]][[j]]$awc <- AWC(list[[i]][[j]]$texture, list[[i]][[j]]$bulk)
+    cli_progress_update()
+  }
+  cli_progress_done()
+  cat("\n")
+}
+```
+
+```         
+Running i = 1 (5 layers)
+Running AWC ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:19:39.4
+
+Running i = 2 (5 layers)
+Running AWC ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:20:22.4
+
+Running i = 3 (5 layers)
+Running AWC ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:20:25.9
+
+Running i = 4 (5 layers)
+Running AWC ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:20:21.7
+
+Running i = 5 (5 layers)
+Running AWC ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:20:43.8
+```
+
+```{r AWC bisIprod, eval = FALSE}
+# Create the function for whole soil depth
+AWCtex <- function(value, AWC1, AWC2, AWC3, AWC4, AWC5) {
+  result <- ifelse(value == 0,
+                   AWC1,
+                   ifelse(value == 1,
+                          (AWC1 * 10 + AWC2 * 20),
+                          ifelse(value == 2,
+                                 (AWC1 * 10 + AWC2 * 20 + AWC3 * 20),
+                                 ifelse(value == 3,
+                                        (AWC1 * 10 + AWC2 * 20 + AWC3 * 20 + AWC4 * 20),
+                                        (AWC1 * 10 + AWC2 * 20 + AWC3 * 20 + AWC4 * 20 + AWC5 * 30)))))
+  return(result)
+}
+
+# Compute the function
+for (j in 1:length(list[[1]])) {
+  list[[1]][[j]]$AWCtex <- AWCtex(list[[1]][[j]]$class, list[[2]][[j]]$awc, list[[3]][[j]]$awc,
+                                  list[[4]][[j]]$awc, list[[5]][[j]]$awc, list[[6]][[j]]$awc)
+}
+```
+
+The second element is the *I*~bal~ equation resulting in the difference between the sum of precipitation [@fick_worldclim_2017] and the sum of potential evapotranspiration [@zomer_global_2022; @zomer_version_2022] from March to August [@vogel_quantitative_2019], resulting in a positive or negative - in our case - value. This element has been implemented already above with the [previously computed raster](/02_data_process.qmd#API) `Water_balance.tif`.
+
+$$
+W_{\rm{bal}} = P - ET_{\rm{pot}}
+$$
+
+The third element is the final computation, which is the *W*~def~ equation where $d_i$ are the vertical extension of the soil [mm] previously computed with the `AWCtex` function.
+
+$$
+W_{\rm{def}} = \sum_i AWC_{\rm{texture}}~d_i + W_{\rm{bal}}
+$$
+
+```{r Idef Iprod, eval = FALSE}
+# 05.3 Calculate the water deficit =============================================
+
+# Calculate the Water deficit in mm
+for (j in 1:length(list[[1]])) {
+  list[[1]][[j]]$Wdef <- list[[1]][[j]]$AWCtex + list[[1]][[j]]$Wbal
+}
+```
+
+With the *W*~def~ element, we can produce the *I*~water~ value based on the scoring function of @vogel_quantitative_2019 [fig. 1 left]. Where the score is **0** up to a *W*~def~ of -200 mm, then the score follows a linear function from -200 to 0 mm for *W*~def~ up to it reaching a score of **1**.
+
+```{r Iwater plot Iprod, echo = FALSE}
+Iwater <- function(water_deficit) {
+  # If entry is lower than -200, the score is 0
+  if (water_deficit < -200) {
+    score <- 0
+  }
+  # If entry is between -200 and 0, follow a linear function from 0 to 1
+  else if (water_deficit >= -200 && water_deficit <= 0) {
+    slope_linear <- 1 / (0 - (-200))
+    intercept_linear <- -slope_linear * (-200)
+    score <- slope_linear * water_deficit + intercept_linear
+  }
+  # If entry is over 0, the score is 1
+  else {
+    score <- 1
+  }
+  return(score)
+}
+x <- seq(-300, 100, length.out = 500)
+y <- sapply(x, Iwater)
+
+plot(x, y, type = "l", col = "blue", lwd = 2,
+     xlab = "Water deficit", ylab = "Score",
+     main = "Function Iwater")
+
+abline(v = -200, col = "gray", lty = 2, lwd = 2)
+abline(v = 0, col = "gray", lty = 2, lwd = 2)
+
+grid()
+```
+
+```{r Iwater Iprod, eval = FALSE}
+# IWater function Vogel et al. 2019 Fig.1
+Iwater <- function(water_deficit) {
+  # If entry is lower than -200, the score is 0
+  if (water_deficit < -200) {
+    score <- 0
+  }
+  # If entry is between -200 and 0, follow a linear function from 0 to 1
+  else if (water_deficit >= -200 && water_deficit <= 0) {
+    slope_linear <- 1 / (0 - (-200))
+    intercept_linear <- -slope_linear * (-200)
+    score <- slope_linear * water_deficit + intercept_linear
+  }
+  # If entry is over 0, the score is 1
+  else {
+    score <- 1
+  }
+  return(score)
+}
+
+# Compute IWater function
+cli_progress_bar(
+  format = "Running Iwater {cli::pb_bar} {cli::pb_percent} [{cli::pb_current}/{cli::pb_total}] | \ ETA: {cli::pb_eta} - Time elapsed: {cli::pb_elapsed_clock}",
+  total = length(list[[1]]), clear = FALSE)
+for (j in 1:length(list[[1]])) {
+  list[[1]][[j]]$IWater <- apply(list[[1]][[j]]['Wdef'], 1, Iwater)
+  cli_progress_update()
+}
+cli_progress_done()
+```
+
+```         
+Running Iwater ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:00:29
+```
+
+### *I*~soil~
+
+Second element of the equation is the potential of soil *I*~soil~, expressed as the space provided for plants rooting [@vogel_quantitative_2019, eq. 4]. It is composed of the *I*~texture~ score with additional stone fraction and the depth distribution of the roots.
+
+$$
+I_{\rm{soil}} = \sum_i I_\rm{texture}(1-V_{s,i})\omega_i
+$$ 
+
+The *I*~texture~ being defined by the harmonic mean of the *I*~sand~ and *I*~clay~ function *equilibrium*.
+
+$$
+I_{\rm{texture}} = \bar{x}_{harm}(I_\rm{sand},I_\rm{clay})
+$$
+
+The function of *I*~sand~ has a **1** score from 0 until 10 % and then follows a linear function up to 80 % when it reaches a score of **0**.
+
+```{r Isand plot Iprod, echo = FALSE}
+# For sand (Isand) Vogel et al. 2019 Fig.2
+Isand <- function(entry_value) {
+  
+  # If entry is below 10, score is 1
+  if (entry_value < 10) {
+    score <- 1
+  }
+  # If entry is between 10 and 80, score decreases from 1 to 0.3
+  else if (entry_value >= 10 && entry_value <= 80) {
+    slope <- (0.3 - 1) / (80 - 10)
+    intercept <- 1 - slope * 10
+    score <- slope * entry_value + intercept
+  }
+  # If entry is over 80, score is always 0.3
+  else {
+    score <- 0.3
+  }
+  return(score)
+}
+x <- seq(0, 100, length.out = 100)
+y <- sapply(x, Isand)
+
+plot(x, y, type = "l", col = "blue", lwd = 2,
+     xlab = "weight fraction [%]", ylab = "Score",
+     main = "Function Isand")
+
+abline(v = 10, col = "gray", lty = 2, lwd = 2)
+abline(v = 80, col = "gray", lty = 2, lwd = 2)
+
+grid()
+```
+
+```{r Isand Iprod, eval = FALSE}
+# 05.4 Isand function ==========================================================
+
+# For sand (Isand) Vogel et al. 2019 Fig.2
+Isand <- function(entry_value) {
+  
+  # If entry is below 10, score is 1
+  if (entry_value < 10) {
+    score <- 1
+  }
+  # If entry is between 10 and 80, score decreases from 1 to 0.3
+  else if (entry_value >= 10 && entry_value <= 80) {
+    slope <- (0.3 - 1) / (80 - 10)
+    intercept <- 1 - slope * 10
+    score <- slope * entry_value + intercept
+  }
+  # If entry is over 80, score is always 0.3
+  else {
+    score <- 0.3
+  }
+  return(score)
+}
+
+
+# Compute Isand function on layers 
+
+for (i in 2:6) {
+  t <- i - 1
+  cli_text("Running i = {.val {t}} ({.val {5}} layers)")
+  cli_progress_bar(
+    format = "Running Isand {cli::pb_bar} {cli::pb_percent} [{cli::pb_current}/{cli::pb_total}] | \ ETA: {cli::pb_eta} - Time elapsed: {cli::pb_elapsed_clock}",
+    total = length(list[[i]]), clear = FALSE)
+  for (j in 1:length(list[[i]])) {
+    list[[i]][[j]]$Isand <- apply(list[[i]][[j]]['sand'], 1, Isand)
+    cli_progress_update()
+  }
+  cli_progress_done()
+  cat("\n")
+}
+```
+
+```         
+Running i = 1 (5 layers)
+Running Isand ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:00:56.9
+
+Running i = 2 (5 layers)
+Running Isand ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:00:54.3
+
+Running i = 3 (5 layers)
+Running Isand ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:00:50  
+
+Running i = 4 (5 layers)
+Running Isand ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:00:53.2
+
+Running i = 5 (5 layers)
+Running Isand ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:00:52.4
+```
+
+The function of *I*~clay~ has a **1** score from 0 until 30 % and then follows a linear function up to 80 % when it reaches a score of **0**.
+
+```{r Iclay plot Iprod, echo = FALSE}
+Iclay <- function(entry_value) {
+  
+  # If entry is below 30, score is 1
+  if (entry_value < 30) {
+    score <- 1
+  }
+  # If entry is between 30 and 80, score decreases from 1 to 0.3
+  else if (entry_value >= 30 && entry_value <= 80) {
+    slope <- (0.3 - 1) / (80 - 30)
+    intercept <- 1 - slope * 30
+    score <- slope * entry_value + intercept
+  }
+  # If entry is over 80, score is always 0.3
+  else {
+    score <- 0.3
+  }
+  return(score)
+}
+
+x <- seq(0, 100, length.out = 100)
+y <- sapply(x, Iclay)
+
+plot(x, y, type = "l", col = "blue", lwd = 2,
+     xlab = "weight fraction [%]", ylab = "Score",
+     main = "Function Iclay")
+
+abline(v = 30, col = "grey", lty = 2, lwd = 2)
+abline(v = 80, col = "grey", lty = 2, lwd = 2)
+
+grid()
+```
+
+```{r Iclay Iprod, eval = FALSE}
+# 05.5 Iclay function ==========================================================
+
+# For clay (Iclay) Vogel et al. 2019 Fig.2
+Iclay <- function(entry_value) {
+  
+  # If entry is below 30, score is 1
+  if (entry_value < 30) {
+    score <- 1
+  }
+  # If entry is between 30 and 80, score decreases from 1 to 0.3
+  else if (entry_value >= 30 && entry_value <= 80) {
+    slope <- (0.3 - 1) / (80 - 30)
+    intercept <- 1 - slope * 30
+    score <- slope * entry_value + intercept
+  }
+  # If entry is over 80, score is always 0.3
+  else {
+    score <- 0.3
+  }
+  return(score)
+}
+
+# Compute Iclay function on layers
+
+for (i in 2:6) {
+  t <- i - 1
+  cli_text("Running i = {.val {t}} ({.val {5}} layers)")
+  cli_progress_bar(
+    format = "Running Iclay {cli::pb_bar} {cli::pb_percent} [{cli::pb_current}/{cli::pb_total}] | \ ETA: {cli::pb_eta} - Time elapsed: {cli::pb_elapsed_clock}",
+    total = length(list[[i]]), clear = FALSE)
+  for (j in 1:length(list[[i]])) {
+    list[[i]][[j]]$Iclay <- apply(list[[i]][[j]]['clay'], 1, Iclay)
+    cli_progress_update()
+  }
+  cli_progress_done()
+  cat("\n")
+}
+```
+
+```         
+Running i = 1 (5 layers)
+Running Iclay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:00:52.2
+
+Running i = 2 (5 layers)
+Running Iclay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:00:53.1
+
+Running i = 3 (5 layers)
+Running Iclay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:00:51.7
+
+Running i = 4 (5 layers)
+Running Iclay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:00:47.9
+
+Running i = 5 (5 layers)
+Running Iclay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:00:51.8
+```
+
+The harmonic mean is compute on both clay and sand score following the formula:
+
+$$
+H = \frac{N}{\sum{^N_{i=1}}\frac{1}{x_i}}
+$$
+
+```{r harm mean Itext Iprod, eval = FALSE}
+# 05.6 Harmonic mean of the both values ========================================
+
+for (i in 2:6) {
+  t <- i - 1
+  for (j in 1:length(list[[i]])) {
+    list[[i]][[j]]$Itext <- 2 / ((1/list[[i]][[j]]$Iclay) + (1/list[[i]][[j]]$Isand))
+  }
+}
+```
+
+The last part of the equation is on running the *I*~soil~ equation [@vogel_quantitative_2019, eq. 4] composed of the *I*~texture~ as computed before, the stone's volume fraction $V_{s, i}$ set at zero and the depth root score function $\omega_i$ was set based on field observation [@bellat_soil_2025] with a decrease of 20% by depth increment:
+
+-   0 - 10 cm root depth score *1*.
+-   10 - 30 cm root depth score *0.9*.
+-   30 - 50 cm root depth score *0.6*.
+-   50 - 70 cm root depth score *0.4*.
+-   70 - 100 cm root depth score *0.2*.
+
+```{r Isoil Iprod, eval = FALSE}
+# 05.7 Compute and calculate the potential Isoil equation ======================
+
+# Isoil equation based on Vogel et al. 2019 Eq4. Stone were not taken into acount
+# and depth distribution of roots (Wi) was settle based on evaluation on the field
+
+# Create the function for whole soil depth
+Isoil<- function(value, Itext1, Itext2, Itext3, Itext4, Itext5) {
+  result <- ifelse(value == 0,
+                   Itext1,
+                   ifelse(value == 1,
+                          (Itext1 * 10 + (Itext2 * 20 *0.9))/30,
+                          ifelse(value == 2,
+                                 (Itext1 * 10 + (Itext2 * 20 *0.9) + (Itext3 * 20 *0.6))/50,
+                                 ifelse(value == 3,
+                                        (Itext1 * 10 + (Itext2 * 20 *0.9) + (Itext3 * 20 *0.6) + (Itext4 * 20 *0.4))/70,
+                                        (Itext1 * 10 + (Itext2 * 20 *0.9) + (Itext3 * 20 *0.6) + (Itext4 * 20 *0.4) + 
+                                           (Itext5 * 30 *0.2))/100))))
+  
+  return(result)
+}
+
+# Compute the function
+
+for (j in 1:length(list[[1]])) {
+  list[[1]][[j]]$Isoil <- Isoil(list[[1]][[j]]$class, list[[2]][[j]]$Itext , list[[3]][[j]]$Itext ,
+                                list[[4]][[j]]$Itext , list[[5]][[j]]$Itext , list[[6]][[j]]$Itext )
+}
+```
+
+The final equation of the *I*~prod~ is the harmonic mean of the *I*~water~ and *I*~soil~ [@vogel_quantitative_2019, eq. 5].
+
+$$
+I_{\rm{prod}} = \bar{x}_{harm}(I_\rm{water},I_\rm{soil})
+$$
+
+```{r Iprod potential Iprod, eval = FALSE}
+# 05.8 Compute and calculate the potential Iprod equation ======================
+
+harm_mean <- function(x) {
+  n <- length(x)
+  return(n / sum(1 / x))  # Calcul de la moyenne harmonique
+}
+
+# Iprod equation based on Vogel et al. 2019 Eq5. 
+cli_progress_bar(
+  format = "Running Iprod potential {cli::pb_bar} {cli::pb_percent} [{cli::pb_current}/{cli::pb_total}] | \ ETA: {cli::pb_eta} - Time elapsed: {cli::pb_elapsed_clock}",
+  total = length(list[[1]]), clear = FALSE)
+for (j in 1:length(list[[1]])) {
+  list[[1]][[j]]$IProd <- apply(list[[1]][[j]][c("IWater", "Isoil")], 1, harm_mean)
+  cli_progress_update()
+}
+cli_progress_done()
+
+```
+
+```         
+Running Iprod potential ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:00:28.4
+```
+
+## *Î*~prod~ actual function
+
+This *Î*~prod~ function, as defined in @vogel_quantitative_2019, aims to measure the actual state of the soil based on different scores for various parameters [@vogel_quantitative_2019, eq. 6]. All the optimal parameters are based on @vogel_quantitative_2019, except for the CaCO~3~ value, which is extracted from @umer_effect_2020.
+
+We selected four variables for our score:
+
+-   *I*~clay/SOC~ The score of the clay on soil organic carbon - Corg - only measured in the top soil (0 - 10 cm). For values below 10 %, the score is **1** and then decreases until reaching **0** at 18 %.
+-   *I*~ρb~ The bulk density score, which is once again computed only for part of the top depth increment (here 0 - 30 cm depths). Scores are at **1** with values below 1.3 [gcm^3] for the top soil (0 - 30 cm) or 1.5 for the lower soil, then they follow a linear function to reach a score of **0** at 1.8.
+-   *I*~pH~ Is the pH score with a **0** score for values below 3.3 or over nine and a positive linear function reaching the score of **1** before again decreasing at 8.2.
+-   *I*~CaCO3~ This last parameters has a **0** score for values bellow 10 or above 50 %. The maximum scoring of **1** is reached for values between 10 and 20 %.
+
+```{r Iclay/Crog plot Iprod, echo = FALSE}
+# For clay/Corg
+IClay.Corg <- function(x) {
+  # If entry is below 10, score is 1
+  if (x < 10) {
+    score <- 1
+  }
+  # If entry is between 10 and 18, score decreases from 1 to 0
+  else if (x >= 10 && x <= 18) {
+    slope <-   -1 / (18 - 10)
+    intercept <- 1 - slope * 10
+    score <- slope * x + intercept
+  }
+  # If entry is over 18, score is always 0
+  else {
+    score <- 0
+  }
+  return(score)
+}
+
+x <- seq(0, 30, length.out = 30)
+y <- sapply(x, IClay.Corg)
+
+plot(x, y, type = "l", col = "blue", lwd = 2,
+     xlab = "%", ylab = "Score",
+     main = "Function IClay/SOC")
+
+abline(v = 10, col = "grey", lty = 2, lwd = 2)
+abline(v = 18, col = "grey", lty = 2, lwd = 2)
+
+grid()
+
+IBulk_top <- function(entry_value) {
+  
+  # If entry is below 1.3, score is 1
+  if (entry_value < 1.3) {
+    score <- 1
+  }
+  # If entry is between 1.3 and 1.8, score decreases from 1 to 0
+  else if (entry_value>= 1.3 && entry_value <= 1.8) {
+    slope <-   -1 / (1.8 - 1.3)
+    intercept <- 1 - slope * 1.3
+    score <- slope * entry_value + intercept
+  }
+  # If entry is over 1.8, score is always 0
+  else {
+    score <- 0
+  }
+  return(score)
+}
+
+x <- seq(1, 2, length.out = 100)
+y <- sapply(x, IBulk_top)
+
+plot(x, y, type = "l", col = "blue", lwd = 2,
+     xlab = "[g/cm3]", ylab = "Score",
+     main = "Function Iρb for top soil")
+
+abline(v = 1.3, col = "grey", lty = 2, lwd = 2)
+abline(v = 1.8, col = "grey", lty = 2, lwd = 2)
+
+grid()
+
+
+IBulk_lower <- function(entry_value) {
+  
+  # If entry is below 1.5, score is 1
+  if (entry_value < 1.5) {
+    score <- 1
+  }
+  # If entry is between 1.5 and 1.8, score decreases from 1 to 0
+  else if (entry_value>= 1.5 && entry_value <= 1.8) {
+    slope <-   -1 / (1.8 - 1.5)
+    intercept <- 1 - slope * 1.5
+    score<- slope * entry_value + intercept
+  }
+  # If entry is over 1.8, score is always 0
+  else {
+    score <- 0
+  }
+  return(score)
+}
+
+x <- seq(1, 2, length.out = 100)
+y <- sapply(x, IBulk_lower)
+
+plot(x, y, type = "l", col = "blue", lwd = 2,
+     xlab = "[g/cm3]", ylab = "Score",
+     main = "Function Iρb for lower soil")
+
+abline(v = 1.5, col = "grey", lty = 2, lwd = 2)
+abline(v = 1.8, col = "grey", lty = 2, lwd = 2)
+
+grid()
+
+IpH <- function(entry_value) {
+  
+  # If entry is below 3.3, score is 0
+  if (entry_value < 3.3) {
+    score <- 0
+  }
+  # If entry is between 3.3 and 5.2, score follows a linear function from 0 to 1
+  else if (entry_value >= 3.3 && entry_value <= 5.2) {
+    slope <- 1 / (5.2 - 3.3)
+    intercept <- -slope * 3.3
+    score <- slope * entry_value + intercept
+  }
+  # If entry is between 5.2 and 8.2, score is 1
+  else if (entry_value > 5.2 && entry_value <= 8.2) {
+    score <- 1
+  }
+  # If entry is between 8.2 and 9.0, score follows a linear function from 1 to 0
+  else if (entry_value > 8.2 && entry_value<= 9.0) {
+    slope <- -1 / (9.0 - 8.2)
+    intercept <- 1 - slope * 8.2
+    score <- slope * entry_value + intercept
+  }
+  # If entry is over 9, score is 0
+  else {
+    score <- 0
+  }
+  return(score)
+}
+
+x <- seq(0, 14, length.out = 140)
+y <- sapply(x, IpH)
+
+plot(x, y, type = "l", col = "blue", lwd = 2,
+     xlab = "", ylab = "Score",
+     main = "Function IpH")
+
+abline(v = 5.2, col = "grey", lty = 2, lwd = 2)
+abline(v = 8.2, col = "grey", lty = 2, lwd = 2)
+
+grid()
+
+ICaCO3 <- function(entry_value) {
+  
+  # If entry is between 0 and 10, score follows a linear function from 0 to 1
+  if (entry_value >= 0 && entry_value <= 10) {
+    slope <- 1 / (10)
+    intercept <- -slope * 1
+    score <- slope * entry_value + intercept
+  }
+  
+  # If entry is between 10 and 20, score is 1
+  else if (entry_value > 10 && entry_value <= 20) {
+    score <- 1
+  }
+  # If entry is between 20 and 50, score follows a linear function from 1 to 0
+  else if (entry_value > 20 && entry_value <= 50) {
+    slope <- -1 / (50 - 20)
+    intercept <- 1 - slope * 20
+    score <- slope * entry_value + intercept
+  }
+  # If entry is over 50, score is 0
+  else {
+    score <- 0
+  }
+  
+  return(score)  # Return the score
+}
+
+x <- seq(0, 80, length.out = 80)
+y <- sapply(x, ICaCO3)
+
+plot(x, y, type = "l", col = "blue", lwd = 2,
+     xlab = "[%]", ylab = "Score",
+     main = "Function ICaCO3")
+
+abline(v = 10, col = "grey", lty = 2, lwd = 2)
+abline(v = 20, col = "grey", lty = 2, lwd = 2)
+
+grid()
+
+```
+
+The final *Î*~prod~ for one dimension - depth increment - resulting in the following equation:
+
+$$
+Î_{\rm{prod,i}} = \bar{x}_{harm}(I_\rm{Clay/SOC},I_\rm{ρb},I_\rm{pH},I_\rm{CaCO_3})
+$$
+
+```{r IClay/SOC Iprod, eval = FALSE}
+# 06 Create the actual Iprod equation ##########################################
+
+# 06.1 Iclay/Corg function =====================================================
+
+# For clay/Corg
+IClay.Corg <- function(clay, Corg) {
+  entry_value <- clay/Corg
+  # If entry is below 10, score is 1
+  if (entry_value < 10) {
+    score <- 1
+  }
+  # If entry is between 10 and 18, score decreases from 1 to 0
+  else if (entry_value >= 10 && entry_value <= 18) {
+    slope <-   -1 / (18 - 10)
+    intercept <- 1 - slope * 10
+    score <- slope * entry_value + intercept
+  }
+  # If entry is over 18, score is always 0
+  else {
+    score <- 0
+  }
+  return(score)
+}
+
+# Only for top soil regarding Vogel et al. 2019
+cli_progress_bar(
+  format = "Running Iclay/corg {cli::pb_bar} {cli::pb_percent} [{cli::pb_current}/{cli::pb_total}] | \ ETA: {cli::pb_eta} - Time elapsed: {cli::pb_elapsed_clock}",
+  total = length(list[[1]]), clear = FALSE)
+for (j in 1:length(list[[2]])) {
+  list[[2]][[j]]$Iclay.corg <- mapply(IClay.Corg, list[[2]][[j]]$clay, list[[2]][[j]]$Corg)
+  cli_progress_update()
+}
+cli_progress_done()
+```
+
+```         
+Running Iclay/corg ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:00:18.4
+```
+
+```{r IBulk Iprod, eval = FALSE}
+# 06.2 Bulk density function ===================================================
+
+# For Bulk density in the top soil
+IBulk_top <- function(entry_value) {
+  
+  # If entry is below 1.3, score is 1
+  if (entry_value < 1.3) {
+    score <- 1
+  }
+  # If entry is between 1.3 and 1.8, score decreases from 1 to 0
+  else if (entry_value>= 1.3 && entry_value <= 1.8) {
+    slope <-   -1 / (1.8 - 1.3)
+    intercept <- 1 - slope * 1.3
+    score <- slope * entry_value + intercept
+  }
+  # If entry is over 1.8, score is always 0
+  else {
+    score <- 0
+  }
+  return(score)
+}
+
+# Only for top soil regarding Vogel et al. 2019
+for (i in 2:3) {
+  t <- i - 1
+  cli_text("Running i = {.val {t}} ({.val {2}} layers)")
+  cli_progress_bar(
+    format = "Running Ibulk top layers {cli::pb_bar} {cli::pb_percent} [{cli::pb_current}/{cli::pb_total}] | \ ETA: {cli::pb_eta} - Time elapsed: {cli::pb_elapsed_clock}",
+    total = length(list[[i]]), clear = FALSE)
+  for (j in 1:length(list[[i]])) {
+    list[[i]][[j]]$IBulk <- apply(list[[i]][[j]]['bulk'], 1, IBulk_top)
+    cli_progress_update()
+  }
+  cli_progress_done()
+  cat("\n")
+}
+```
+
+```         
+Running i = 1 (2 layers)
+Running Ibulk top layers ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:00:44.4
+
+Running i = 2 (2 layers)
+Running Ibulk top layers ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:00:39.7
+```
+
+```{r IBulk bis Iprod, eval = FALSE}
+# For Bulk density in the sub soil
+IBulk_lower <- function(entry_value) {
+  
+  # If entry is below 1.3, score is 1
+  if (entry_value < 1.5) {
+    score <- 1
+  }
+  # If entry is between 1.3 and 1.8, score decreases from 1 to 0
+  else if (entry_value>= 1.5 && entry_value <= 1.8) {
+    slope <-   -1 / (1.8 - 1.5)
+    intercept <- 1 - slope * 1.5
+    score<- slope * entry_value + intercept
+  }
+  # If entry is over 1.8, score is always 0
+  else {
+    score <- 0
+  }
+  return(score)
+}
+
+# Only for sub soil regarding Vogel et al. 2019
+for (i in 4:6) {
+  t <- i - 3
+  cli_text("Running i = {.val {t}} ({.val {3}} layers)")
+  cli_progress_bar(
+    format = "Running Ibulk lower layers {cli::pb_bar} {cli::pb_percent} [{cli::pb_current}/{cli::pb_total}] | \ ETA: {cli::pb_eta} - Time elapsed: {cli::pb_elapsed_clock}",
+    total = length(list[[i]]), clear = FALSE)
+  for (j in 1:length(list[[i]])) {
+    list[[i]][[j]]$IBulk <- apply(list[[i]][[j]]['bulk'], 1, IBulk_lower)
+    cli_progress_update()
+  }
+  cli_progress_done()
+  cat("\n")
+}
+```
+
+```         
+Running i = 1 (3 layers)
+Running Ibulk lower layers ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:00:45.4
+
+Running i = 2 (3 layers)
+Running Ibulk lower layers ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:00:36.7
+
+Running i = 3 (3 layers)
+Running Ibulk lower layers ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:00:44.8
+```
+
+```{r IpH Iprod, eval = FALSE}
+# 06.3 pH function =============================================================
+
+IpH <- function(entry_value) {
+  
+  # If entry is below 3.3, score is 0
+  if (entry_value < 3.3) {
+    score <- 0
+  }
+  # If entry is between 3.3 and 5.2, score follows a linear function from 0 to 1
+  else if (entry_value >= 3.3 && entry_value <= 5.2) {
+    slope <- 1 / (5.2 - 3.3)
+    intercept <- -slope * 3.3
+    score <- slope * entry_value + intercept
+  }
+  # If entry is between 5.2 and 8.2, score is 1
+  else if (entry_value > 5.2 && entry_value <= 8.2) {
+    score <- 1
+  }
+  # If entry is between 8.2 and 9.0, score follows a linear function from 1 to 0
+  else if (entry_value > 8.2 && entry_value<= 9.0) {
+    slope <- -1 / (9.0 - 8.2)
+    intercept <- 1 - slope * 8.2
+    score <- slope * entry_value + intercept
+  }
+  # If entry is over 9, score is 0
+  else {
+    score <- 0
+  }
+  return(score)
+}
+
+# Compute the fonction
+
+for (i in 2:6) {
+  t <- i - 1
+  cli_text("Running i = {.val {t}} ({.val {5}} layers)")
+  cli_progress_bar(
+    format = "Running IpH {cli::pb_bar} {cli::pb_percent} [{cli::pb_current}/{cli::pb_total}] | \ ETA: {cli::pb_eta} - Time elapsed: {cli::pb_elapsed_clock}",
+    total = length(list[[i]]), clear = FALSE)
+  for (j in 1:length(list[[i]])) {
+    list[[i]][[j]]$IpH<- apply(list[[i]][[j]]['pH'], 1, IpH)
+    cli_progress_update()
+  }
+  cli_progress_done()
+  cat("\n")
+}
+```
+
+```         
+Running i = 1 (5 layers)
+Running IpH ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:00:35.7
+
+Running i = 2 (5 layers)
+Running IpH ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:00:36  
+
+Running i = 3 (5 layers)
+Running IpH ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:00:37.9
+
+Running i = 4 (5 layers)
+Running IpH ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:00:36.7
+
+Running i = 5 (5 layers)
+Running IpH ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:00:36.4
+```
+
+```{r ICaCO3 Iprod, eval = FALSE}
+# 06.4 CaCO3 function ==========================================================
+
+# For CaC03 (Umer et al. 2020)
+ICaCO3 <- function(entry_value) {
+  
+  # If entry is between 0 and 10, score follows a linear function from 0 to 1
+  if (entry_value >= 0 && entry_value <= 10) {
+    slope <- 1 / (10)
+    intercept <- -slope * 1
+    score <- slope * entry_value + intercept
+  }
+  
+  # If entry is between 10 and 20, score is 1
+  else if (entry_value > 10 && entry_value <= 20) {
+    score <- 1
+  }
+  # If entry is between 20 and 50, score follows a linear function from 1 to 0
+  else if (entry_value > 20 && entry_value <= 50) {
+    slope <- -1 / (50 - 20)
+    intercept <- 1 - slope * 20
+    score <- slope * entry_value + intercept
+  }
+  # If entry is over 50, score is 0
+  else {
+    score <- 0
+  }
+  
+  return(score)  # Return the score
+}
+
+# Compute the fonction
+
+for (i in 2:6) {
+  t <- i - 1
+  cli_text("Running i = {.val {t}} ({.val {5}} layers)")
+  cli_progress_bar(
+    format = "Running ICaCO3 {cli::pb_bar} {cli::pb_percent} [{cli::pb_current}/{cli::pb_total}] | \ ETA: {cli::pb_eta} - Time elapsed: {cli::pb_elapsed_clock}",
+    total = length(list[[i]]), clear = FALSE)
+  for (j in 1:length(list[[i]])) {
+    list[[i]][[j]]$ICaCO3 <- apply(list[[i]][[j]]['CaCO3'], 1, ICaCO3)
+    cli_progress_update()
+  }
+  cli_progress_done()
+  cat("\n")
+}
+```
+
+```         
+Running i = 1 (5 layers)
+Running ICaCO3 ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:01:4.5 
+
+Running i = 2 (5 layers)
+Running ICaCO3 ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:01:1.6 
+
+Running i = 3 (5 layers)
+Running ICaCO3 ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:01:0.8 
+
+Running i = 4 (5 layers)
+Running ICaCO3 ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:01:4.2 
+
+Running i = 5 (5 layers)
+Running ICaCO3 ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:01:0.1
+```
+
+```{r harmonic top Iprod, eval = FALSE}
+# 06.5 Harmonic mean of all values =============================================
+
+harm_mean <- function(x) {
+  n <- length(x)
+  return(n / sum(1 / x))  # Calcul de la moyenne harmonique
+}
+
+# Iprod equation based on Vogel et al. 2019 Eq6.
+# For 0 - 10 soil
+cli_progress_bar(
+  format = "Running Harmonic mean top layer {cli::pb_bar} {cli::pb_percent} [{cli::pb_current}/{cli::pb_total}] | \ ETA: {cli::pb_eta} - Time elapsed: {cli::pb_elapsed_clock}",
+  total = length(list[[i]]), clear = FALSE)
+for (j in 1:length(list[[2]])) {
+  list[[2]][[j]]$IProd.actual <- apply(list[[2]][[j]][,c("ICaCO3", "IBulk","IpH","Iclay.corg")], 1, harm_mean)
+  cli_progress_update()
+}
+cli_progress_done()
+```
+
+```         
+Running Harmonic mean top layer ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:00:29.4
+```
+
+```{r harmonic lower Iprod, eval = FALSE}
+# For lower depths
+for (i in 3:6) {
+  t <- i - 2
+  cli_text("Running i = {.val {t}} ({.val {4}} layers)")
+  cli_progress_bar(
+    format = "Running Harmonic mean lower layers {cli::pb_bar} {cli::pb_percent} [{cli::pb_current}/{cli::pb_total}] | \ ETA: {cli::pb_eta} - Time elapsed: {cli::pb_elapsed_clock}",
+    total = length(list[[i]]), clear = FALSE)
+  for (j in 1:length(list[[i]])) {
+    list[[i]][[j]]$IProd.actual <- apply(list[[i]][[j]][c("ICaCO3", "IBulk","IpH")], 1, harm_mean)
+    cli_progress_update()
+  }
+  cli_progress_done()
+  cat("\n")
+}
+```
+
+```         
+Running i = 1 (4 layers)
+Running Harmonic mean lower layers ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:00:28.1
+
+Running i = 2 (4 layers)
+Running Harmonic mean lower layers ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:00:28.5
+
+Running i = 3 (4 layers)
+Running Harmonic mean lower layers ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:00:29.2
+
+Running i = 4 (4 layers)
+Running Harmonic mean lower layers ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [25/25] |  ETA:  0s - Time elapsed: 00:00:27.6
+```
+
+As for the potential soil index, the final *Î*~soil~ equation [@vogel_quantitative_2019, eq. 7] results in the harmonic mean of the *Î*~soil~ of each soil depth increment weighted by the depth root score function $\omega_i$:
+
+-   0 - 10 cm root depth score *1*.
+-   10 - 30 cm root depth score *0.9*.
+-   30 - 50 cm root depth score *0.6*.
+-   50 - 70 cm root depth score *0.4*.
+-   70 - 100 cm root depth score *0.2*.
+
+```{r Iprod actual Iprod, eval = FALSE}
+# 06.5 Iprod actual fonction ===================================================
+
+# Iprod equation mean based on Vogel et al. 2019 Eq7.
+# and depth distribution of roots (Wi) was settle based on evaluation on the field
+Iprod.actual <- function(value, Iprod1, Iprod2, Iprod3, Iprod4, Iprod5) {
+  result <- ifelse(value == 0,
+                   Iprod1,
+                   ifelse(value == 1,
+                          (Iprod1 * 10 + (Iprod2 * 20 *0.9))/30,
+                          ifelse(value == 2,
+                                 (Iprod1 * 10 + (Iprod2 * 20 *0.9) + (Iprod3 * 20 *0.6))/50,
+                                 ifelse(value == 3,
+                                        (Iprod1 * 10 + (Iprod2 * 20 *0.9) + (Iprod3 * 20 *0.6) + (Iprod4 * 20 *0.4))/70,
+                                        (Iprod1 * 10 + (Iprod2 * 20 *0.9) + (Iprod3 * 20 *0.6) + (Iprod4 * 20 *0.4) + 
+                                           (Iprod5 * 30 *0.2))/100))))
+  
+  return(result)
+}
+
+# Compute the function
+
+for (j in 1:length(list[[1]])) {
+  list[[1]][[j]]$IProd.actual <- Iprod.actual(list[[1]][[j]]$class, list[[2]][[j]]$IProd.actual , list[[3]][[j]]$IProd.actual ,
+                                              list[[4]][[j]]$IProd.actual , list[[5]][[j]]$IProd.actual , list[[6]][[j]]$IProd.actual )
+}
+
+save(list, file =  file.path(save_dir, "save/Iprod.RData"))
+```
+
+## Rasterise and export
+
+The last step reside in the rasterisation of the list of `df` into a single raster.
+
+```{r rasterize potential Iprod, eval = FALSE}
+# 06.7 Export information as Raster ============================================
+
+# Export Iprod potential raster
+x_normalise <- list()
+for (j in 1:length(list[[1]])) {
+  x_df <- list[[1]][[j]][,c(1,2,10)]
+  x_normalise[[j]] <- rast(x_df, type = "xyz")
+}
+
+raster_potential <- do.call(merge, x_normalise)
+crs(raster_potential) <- "EPSG:32638"
+plot(raster_potential)
+```
+
+```{r plot potential Iprod, echo = FALSE}
+raster_potential <- rast(file.path(save_dir, "maps/Iprod_potential.tif"))
+plot(raster_potential, main = "Iprod potential score")
+```
+
+```{r rasterise actual Iprod, eval = FALSE}
+# Export Iprod actual raster
+x_normalise <- list()
+for (j in 1:length(list[[1]])) {
+  x_df <- list[[1]][[j]][,c(1,2,11)]
+  x_normalise[[j]] <- rast(x_df, type = "xyz")
+}
+
+raster_actual <- do.call(merge, x_normalise)
+crs(raster_actual) <- "EPSG:32638"
+plot(raster_actual)
+```
+
+```{r plot actual Iprod, echo = FALSE}
+raster_actual <- rast(file.path(save_dir, "maps/Iprod_actual.tif"))
+plot(raster_actual, main = "Iprod actual score")
+```
+
+The two maps show almost an opposite view. Indeed, alluvial plain and flat areas present a much higher "potential" for crops and soil suitability due to their height *I*~texture~ values. However, once on the field, the measured pH and Corg are often not fitting with "observed/actual" soil values. The foothills and mountainous areas remain less impacted by intensive agriculture and therefore might have higher Corg values and lower pH due to the presence of *Quercus*, *Pinus* or other vegetal cover.
+
+```{r final save Iprod, eval = FALSE}
+terra::writeRaster(raster_potential,  file.path(save_dir, "maps/Iprod_potential.tif"), overwrite = TRUE)
+terra::writeRaster(raster_actual, file.path(save_dir, "maps/Iprod_actual.tif"), overwrite = TRUE)
+```

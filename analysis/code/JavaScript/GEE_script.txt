@@ -1,0 +1,156 @@
+// JavaScript code to be implemented in Google Earth Engine(c) developed by M. Bellat to
+// accompany the paper:
+
+// Bellat, M. et al. 2026. 'Do you like soil? Effect of soil attractiveness on settlement patterns from the
+// Bronze Age to the Iron Age in northwestern Kurdistan region (Iraq)'
+// preprint: https://doi.org/zzz
+// submitted to Journal of Archaeology Methods and Theory.
+
+// and the collection of data: https://doi.org/zzz
+//
+//                ------------- ooo -------------
+
+// TO EXECUTE THE ALGORITHM PASTE THIS CODE INTO GOOGLE EARTH ENGINE CODE EDITOR AND PRESS 'Run'
+
+//                ------------- ooo -------------
+
+// For more information on how this code works and how to apply it refer to the text of the article and
+// the supplementary material on https://doi.org/zzz
+// Suggestions and code improvements are welcome. Please, contact M. Bellat at mathias.archaeology@gmail.com
+
+////////////////////////////////////////////////////////////////////////////
+//                ------------- ooo -------------
+////////////////////////////////////////////////////////////////////////////
+
+
+// Upload the raster AOI
+var raster = ee.Image('projects/gge-mathias/assets/Small_grid');
+
+var band = raster.select(0);
+
+// Mask : pixels > 0
+var mask = band.gt(0);
+
+var maskedBand = band.updateMask(mask).toInt();
+
+// Vectorise
+var vectors = maskedBand.reduceToVectors({
+  geometry: raster.geometry(),
+  crs: raster.projection(),
+  scale: raster.projection().nominalScale(),
+  geometryType: 'polygon',
+  eightConnected: false,
+  labelProperty: 'value',
+  maxPixels: 1e10
+});
+
+
+var aoi = vectors.geometry().dissolve({maxError: 1});
+
+
+Map.centerObject(aoi, 8);
+Map.addLayer(aoi, {color: 'blue'}, 'AOI Small Grid');
+print('AOI:', aoi);
+
+// Compute the Sentinel-2 cloud mask function and NDVI and NDWI indices
+// Cloud mask
+function maskS2clouds(image) {
+  var qa = image.select('QA60');
+  var cloudBitMask = 1 << 10;
+  var cirrusBitMask = 1 << 11;
+  var mask = qa.bitwiseAnd(cloudBitMask).eq(0)
+               .and(qa.bitwiseAnd(cirrusBitMask).eq(0));
+  return image.updateMask(mask).divide(10000);
+}
+
+// Sentinel-2
+var dataset = ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED')
+  .filterDate('2021-01-01', '2022-01-31')
+  .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 20))
+  .map(maskS2clouds);
+
+// Median
+var composite = dataset.median().clip(aoi);
+
+// Indices
+var ndvi = composite.normalizedDifference(['B8', 'B4']).rename('NDVI');
+var ndwi = composite.normalizedDifference(['B3', 'B8']).rename('NDWI');
+
+// Compute the Potential Evapotranspiration (PET) using the Global Aridity and PET Database
+
+// PET
+var etMonthly = ee.ImageCollection('projects/sat-io/open-datasets/global_et0/global_et0_monthly');
+
+// Select the May to August months
+var months = ['et0_V3_03', 'et0_V3_04', 'et0_V3_05', 'et0_V3_06', 'et0_V3_07', 'et0_V3_08'];
+var subset = etMonthly.filter(ee.Filter.inList('system:index', months));
+
+// Sum May to August
+var petSelect = subset.sum().rename('ET0_sum_march_aug').clip(aoi);
+
+// DEM
+var dem = ee.ImageCollection("COPERNICUS/DEM/GLO30").select("DEM").mosaic().clip(aoi)
+
+// Export to a GoogleDrive folder
+// DEM
+Export.image.toDrive({
+  image: dem,
+  description: 'DEM',
+  folder: 'GoogleEarthEngine',
+  fileNamePrefix: 'DEM_raw',
+  scale: 30,
+  region: aoi,
+  crs: 'EPSG:32638',
+  maxPixels: 1e13
+});
+
+// PET
+Export.image.toDrive({
+  image: petSelect,
+  description: 'PET',
+  folder: 'GoogleEarthEngine',
+  fileNamePrefix: 'PET_raw',
+  scale: 800,
+  region: aoi,
+  crs: 'EPSG:32638',
+  maxPixels: 1e13
+});
+
+// NDVI
+Export.image.toDrive({
+  image: ndvi,
+  description: 'NDVI',
+  folder: 'GoogleEarthEngine',
+  fileNamePrefix: 'Sentinel2_NDVI',
+  scale: 25,
+  region: aoi,
+  crs: 'EPSG:32638',
+  maxPixels: 1e13
+});
+
+// NDWI
+Export.image.toDrive({
+  image: ndwi,
+  description: 'NDWI',
+  folder: 'GoogleEarthEngine',
+  fileNamePrefix: 'Sentinel2_NDWI',
+  scale: 25,
+  region: aoi,
+  crs: 'EPSG:32638',
+  maxPixels: 1e13
+});
+
+// Visualise
+// Visulaisation parameters
+var ndviVis = {min: -1,   max: 1,    palette: ['blue', 'white', 'green']};
+var ndwiVis = {min: -1,   max: 1,    palette: ['brown', 'white', 'blue']};
+var demVis  = {min: 0,    max: 4000, palette: ['blue', 'green', 'brown', 'white']};
+var petVis  = {min: 1000, max: 1600, palette: ['yellow', 'green', 'darkgreen']};
+
+Map.centerObject(aoi, 9);
+
+// Add layers
+Map.addLayer(ndvi,      ndviVis, 'NDVI 2021');
+Map.addLayer(ndwi,      ndwiVis, 'NDWI 2021');
+Map.addLayer(dem,       demVis,  'DEM GLO 30');
+Map.addLayer(petSelect, petVis,  'PET Mars-August');

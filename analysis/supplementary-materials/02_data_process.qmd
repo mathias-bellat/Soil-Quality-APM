@@ -1,0 +1,802 @@
+```{r setup API, echo=FALSE, warning=FALSE, message=FALSE}
+library(pacman)
+pacman::p_unload(pacman::p_loaded(), character.only = TRUE)
+pacman::p_load(knitr, pastclim, terra, sf, httr, geodata, reticulate, mapview)
+knitr::opts_knit$set(root.dir = "/home/mathias/Bureau/JAMT/Soil-Quality-APM/")
+save_dir <- file.path("/home/mathias/Bureau/JAMT/Soil-Quality-APM/analysis/data/raw_data/")
+```
+# API for data selection, vectorisation and resizing {#API}
+
+This script ensures the downloading and resampling of each layer to the CRS UTM 38N at 25 x 25 m pixel size. Only palaeoclimate from CHELSA_past has been computed after running the first part of the [palaeosol classification model](/05_Palaeosol.qmd#model).
+
+## Python Google Earth Engine API {#python-API}
+
+We used [Google Earth Engine](https://earthengine.google.com/), to collect the NDVI and NDWI from the *Sentinel 2* [@esa_sentinel-2_2022], the *Global-ET0_v3_monthly* layers for potential evapotranspiration [@zomer_global_2022] and the *GLO DEM 30* [@esa_copernicus_2022].
+
+You can access the code *via* this [link](https://code.earthengine.google.com/?accept_repo=users/mathias-archaeology/APM-soils) or in the code file `JavaScript` folder.
+
+The `Small_grid.tif` is available in our supplementary file.
+
+```
+////////////////////////////////////////////////////////////////////////////
+//                ------------- ooo -------------
+////////////////////////////////////////////////////////////////////////////
+
+
+// Upload the raster AOI
+var raster = ee.Image('projects/gge-mathias/assets/Small_grid');
+
+var band = raster.select(0);
+
+// Mask : pixels > 0
+var mask = band.gt(0);
+
+var maskedBand = band.updateMask(mask).toInt();
+
+// Vectorise
+var vectors = maskedBand.reduceToVectors({
+  geometry: raster.geometry(),
+  crs: raster.projection(),
+  scale: raster.projection().nominalScale(),
+  geometryType: 'polygon',
+  eightConnected: false,
+  labelProperty: 'value',
+  maxPixels: 1e10
+});
+
+
+var aoi = vectors.geometry().dissolve({maxError: 1});
+
+
+Map.centerObject(aoi, 8);
+Map.addLayer(aoi, {color: 'blue'}, 'AOI Small Grid');
+print('AOI:', aoi);
+
+// Compute the Sentinel-2 cloud mask function and NDVI and NDWI indices
+// Cloud mask
+function maskS2clouds(image) {
+  var qa = image.select('QA60');
+  var cloudBitMask = 1 << 10;
+  var cirrusBitMask = 1 << 11;
+  var mask = qa.bitwiseAnd(cloudBitMask).eq(0)
+               .and(qa.bitwiseAnd(cirrusBitMask).eq(0));
+  return image.updateMask(mask).divide(10000);
+}
+
+// Sentinel-2
+var dataset = ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED')
+  .filterDate('2021-01-01', '2022-01-31')
+  .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 20))
+  .map(maskS2clouds);
+
+// Median
+var composite = dataset.median().clip(aoi);
+
+// Indices
+var ndvi = composite.normalizedDifference(['B8', 'B4']).rename('NDVI');
+var ndwi = composite.normalizedDifference(['B3', 'B8']).rename('NDWI');
+
+```
+
+For the *Sentinel 2* bands, we use the cloud mask to obtain images with less than 20% cloud cover. We used the median from 2021 for Green (B3), Red (B4) and NIR (B8) bands to compute NDVI [@rouse_monitoring_1974] and NDWI [@mcfeeters_use_1996].
+
+$$NDVI = \frac{NIR - Red}{NIR + Red} $$
+
+$$ NDWI = \frac{Green - NIR}{Green + NIR} $$
+
+For the PET, we computed values of *Global-ET0_v3_monthly* from Mars to August, as in @vogel_quantitative_2019, to set the water balance based on the precipitation sum.
+
+```
+// Compute the Potential Evapotranspiration (PET) using the Global Aridity and PET Database
+
+// PET
+var etMonthly = ee.ImageCollection('projects/sat-io/open-datasets/global_et0/global_et0_monthly');
+
+// Select the May to August months
+var months = ['et0_V3_03', 'et0_V3_04', 'et0_V3_05', 'et0_V3_06', 'et0_V3_07', 'et0_V3_08'];
+var subset = etMonthly.filter(ee.Filter.inList('system:index', months));
+
+// Sum May to August
+var petSelect = subset.sum().rename('ET0_sum_march_aug').clip(aoi);
+
+// DEM
+var dem = ee.ImageCollection("COPERNICUS/DEM/GLO30").select("DEM").mosaic().clip(aoi)
+```
+
+PET and DEM can be exported directly to the local folder but not the NDVI and NDWI - probably due to their size - so we exported them to our Google Drive [before collecting them](#resize).
+
+```
+g// Export to a GoogleDrive folder
+// DEM
+Export.image.toDrive({
+  image: dem,
+  description: 'DEM',
+  folder: 'GoogleEarthEngine',
+  fileNamePrefix: 'DEM_raw',
+  scale: 30,
+  region: aoi,
+  crs: 'EPSG:32638',
+  maxPixels: 1e13
+});
+
+// PET
+Export.image.toDrive({
+  image: petSelect,
+  description: 'PET',
+  folder: 'GoogleEarthEngine',
+  fileNamePrefix: 'PET_raw',
+  scale: 800,
+  region: aoi,
+  crs: 'EPSG:32638',
+  maxPixels: 1e13
+});
+
+// NDVI
+Export.image.toDrive({
+  image: ndvi,
+  description: 'NDVI',
+  folder: 'GoogleEarthEngine',
+  fileNamePrefix: 'Sentinel2_NDVI',
+  scale: 25,
+  region: aoi,
+  crs: 'EPSG:32638',
+  maxPixels: 1e13
+});
+
+// NDWI
+Export.image.toDrive({
+  image: ndwi,
+  description: 'NDWI',
+  folder: 'GoogleEarthEngine',
+  fileNamePrefix: 'Sentinel2_NDWI',
+  scale: 25,
+  region: aoi,
+  crs: 'EPSG:32638',
+  maxPixels: 1e13
+});
+
+// Visualise
+// Visulaisation parameters
+var ndviVis = {min: -1,   max: 1,    palette: ['blue', 'white', 'green']};
+var ndwiVis = {min: -1,   max: 1,    palette: ['brown', 'white', 'blue']};
+var demVis  = {min: 0,    max: 4000, palette: ['blue', 'green', 'brown', 'white']};
+var petVis  = {min: 1000, max: 1600, palette: ['yellow', 'green', 'darkgreen']};
+
+Map.centerObject(aoi, 9);
+
+// Add layers
+Map.addLayer(ndvi,      ndviVis, 'NDVI 2021');
+Map.addLayer(ndwi,      ndwiVis, 'NDWI 2021');
+Map.addLayer(dem,       demVis,  'DEM GLO 30');
+Map.addLayer(petSelect, petVis,  'PET Mars-August');
+```
+
+
+## R Covariates API and pre-process
+
+```{r env API, eval= FALSE}
+
+# 0 Environment setup ##########################################################
+
+# 0.1 Prepare environment ======================================================
+
+# Folder check
+getwd()
+
+# Set folder direction
+setwd(dir="./analysis/data/raw_data/")
+
+# Clean up workspace
+rm(list = ls(all.names = TRUE))
+
+# 0.2 Install packages =========================================================
+
+install.packages("pacman")        #Install and load the "pacman" package (allow easier download of packages)
+library(pacman)
+pacman::p_load(pastclim, terra, sf, httr, geodata, cli, googledrive, mapview) # Specify required packages and download it if needed
+
+# 0.3 Show session infos =======================================================
+
+sessionInfo()
+```
+
+```
+R version 4.6.2 (2026-10-29)
+Platform: x86_64-pc-linux-gnu
+Running under: EndeavourOS
+
+Matrix products: default
+BLAS:   /usr/lib/libblas.so.3.12.0 
+LAPACK: /usr/lib/liblapack.so.3.12.0  LAPACK version 3.12.0
+
+locale:
+ [1] LC_CTYPE=fr_FR.UTF-8       LC_NUMERIC=C               LC_TIME=fr_FR.UTF-8        LC_COLLATE=fr_FR.UTF-8     LC_MONETARY=fr_FR.UTF-8    LC_MESSAGES=fr_FR.UTF-8   
+ [7] LC_PAPER=fr_FR.UTF-8       LC_NAME=C                  LC_ADDRESS=C               LC_TELEPHONE=C             LC_MEASUREMENT=fr_FR.UTF-8 LC_IDENTIFICATION=C       
+
+time zone: Europe/Paris
+tzcode source: system (glibc)
+
+attached base packages:
+[1] stats     graphics  grDevices datasets  utils     methods   base     
+
+other attached packages:
+[1] mapview_2.11.4    googledrive_2.2.0 cli_3.6.6         geodata_0.6-9     httr_1.4.9        sf_1.1-3          pastclim_2.2.0    terra_1.9-60     
+
+loaded via a namespace (and not attached):
+ [1] rappdirs_0.3.4     generics_0.1.4     renv_1.2.4         class_7.3-24       KernSmooth_2.23-27 lattice_0.23-1     digest_0.6.39      magrittr_2.0.5     RColorBrewer_1.1-3
+[10] grid_4.6.2         fastmap_1.2.0      e1071_1.7-17       DBI_1.3.0          purrr_1.2.2        crosstalk_1.2.2    scales_1.4.0       codetools_0.2-20   rlang_1.3.0       
+[19] units_1.0-1        base64enc_0.1-6    yaml_2.3.12        otel_0.3.0         tools_4.6.2        raster_3.6-32      gargle_1.7.0       dplyr_1.2.1        pacman_0.5.1      
+[28] vctrs_0.7.3        R6_2.6.1           png_0.1-9          stats4_4.6.2       proxy_0.4-29       lifecycle_1.0.5    classInt_0.4-11    leaflet_2.2.3      fs_2.1.0          
+[37] htmlwidgets_1.6.4  pkgconfig_2.0.3    pillar_1.11.1      glue_1.8.1         Rcpp_1.1.2         tibble_3.3.1       tidyselect_1.2.1   rstudioapi_0.19.0  farver_2.1.2      
+[46] htmltools_0.5.9    leafem_0.2.5       satellite_1.0.6    compiler_4.6.2     sp_2.2-4    
+```
+
+### Import and prepare the grid data
+
+We used data produced in previous work from @bellat_soil_2025. `Prediction_depth.tif`layer comes from the folder `08 - Soil depth` of the deposit. It can be freely downloaded and reused (CC-BY 4.0) from the aforementioned deposit. The `Large_grid.tif` is available in our supplementary file. Resizing is always computed with the `bilinear` method for continuous data and `ngb/mode` for discrete values.
+
+```{r Inputs grid API, eval = FALSE}
+# 01 Import data sets ##########################################################
+
+# 01.1 Import background layers ================================================
+# Two are need as the reprojection of the CHELSA with a smaller extend exclude 
+# a part of the layers
+grid <- rast("./Large_grid.tif")
+crs(grid) <- "EPSG:4326"
+
+depth <- rast("./Iprod/Prediction_depth.tif")
+crs(depth) <- "EPSG:32638"
+
+# 01.2 Transform it as a SFG  ==================================================
+ext_poly <- as.polygons(ext(grid), crs = crs(grid))
+sf_poly <- st_as_sf(ext_poly)
+sfg_poly <- st_geometry(sf_poly)[[1]]  
+```
+
+### Google Earth Engine drive download
+
+As before, the `Prediction_depth.tif` layer is used as a 25 x 25 grid in WGS84 UTM 38N (EPSG 32638). To load the GEE data collected from the [Python API above](#python-API), we used the `googledrive` package [@dagostino_mcgowan_googledrive_2023].
+
+
+```{r import GEE resize, eval = FALSE}
+# 02 Import data sets ##########################################################
+
+# 02.1 Import from Google Drive ================================================
+drive_auth()
+files <- drive_ls()
+
+# Import NDVI
+file <- files[files$name == "Sentinel2_NDVI.tif",]
+drive_download(
+  as_id(file$id),
+  path = "./covariates_raw/NDVI_raw.tif", 
+  overwrite = TRUE
+)
+
+# Import NDWI
+file <- files[files$name == "Sentinel2_NDWI.tif",]
+drive_download(
+  as_id(file$id),
+  path = "./covariates_raw/NDWI_raw.tif", 
+  overwrite = TRUE
+)
+```
+
+### Rasterisation
+
+Here, we need to convert the polylign vector to a distance raster. The first one represents the royal road from Assur to Anatolia, as shown in [p. 389 @pfalzner_geschichte_2020]. The second element is the different wadis and rivers spotted during the EHAS survey [@pfalzner_eastern_2016]. We computed a distance raster from these elements.
+
+```{r vectorise resize, eval = FALSE}
+# 02.2 Convert from polylign to distance raster ================================
+water <- st_read("./shapefiles/Natural.gpkg", layer = "Waterways")
+road <- st_read("./shapefiles/Sites.gpkg", layer = "Road")
+
+mapview(road, color = "red") + mapview(water)
+```
+
+```{r vectorise hide resize, echo = FALSE, warning=FALSE, message=FALSE}
+water <- st_read(file.path (save_dir, "shapefiles/Natural.gpkg"), layer = "Waterways")
+road <- st_read(file.path (save_dir, "shapefiles/Sites.gpkg"), layer = "Road")
+mapview(road, color = "red") + mapview(water)
+```
+
+```{r vectorise second resize, eval = FALSE}
+r_extent <- as.polygons(depth)
+r_extent_sf <- st_as_sf(r_extent)
+
+road_raster  <- rasterize(vect(road), depth, field=1, background=NA)
+water_raster  <- rasterize(vect(water), depth, field=1, background=NA)
+
+dist_road <- distance(road_raster)
+dist_water <- distance(water_raster)
+
+writeRaster(dist_road , "./03 - APM/covariates/distance/Road_distance.tif", overwrite=TRUE)
+writeRaster(dist_water, "./03 - APM/covariates/distance/Water_distance.tif", overwrite=TRUE)
+```
+
+We rasterised four layers at a 25×25-pixel grid. The first one comes from @bellat_soil_2026; we used the 1960 soil layer. The second raster is the hydrogeological layer from @scholer_ii_1990 with all underwater aquifers. The third layer is the geomorphological maps and their geomrophon from @forti_geomorphology_2021, and the last layer consists of all geological formations based on local geological maps [@al-mousawi_geological_2007; @sissakian_geological_1995].
+
+```{r vectorise third resize, eval = FALSE}
+# 02.3 Convert from polygon to raster ==========================================
+
+soil <- st_read("./shapefiles/Soils.gpkg", layer = "1960_soils")
+geohydro <- st_read("./shapefiles/Natural.gpkg", layer = "Geohydrology")
+geomorpho <- st_read("./shapefiles/Natural.gpkg", layer = "Geomorphology")
+geol <- st_read("./shapefiles/Natural.gpkg", layer = "Geology")
+
+soil_raster  <- rasterize(vect(soil), depth, field= "Number", background=NA)
+geohydro_raster  <- rasterize(vect(geohydro), depth, field="Class", background=NA)
+geomorpho_raster  <- rasterize(vect(geomorpho), depth, field="Class", background=NA)
+geol_raster  <- rasterize(vect(geol), depth, field="Class", background=NA)
+
+writeRaster(soil_raster, "./covariates_raw/Soil.tif", overwrite=TRUE)
+writeRaster(geohydro_raster, "./covariates_raw/Geohydrology.tif", overwrite=TRUE)
+writeRaster(geomorpho_raster, "./covariates_raw/Geomorphology.tif", overwrite=TRUE)
+writeRaster(geol_raster, "./covariates_raw/Geology.tif", overwrite=TRUE)
+```
+
+### Resampling {#resize}
+
+Finally, we resampled the different layers collected from GEE that we will use in the APM or other processes.
+
+```{r GEE resize, eval = FALSE}
+# 02.4 Resize GEE raster =======================================================
+DEM_raw <- rast("./covariates_raw/DEM_raw.tif")
+NDWI_raw <- rast("./covariates_raw/NDWI_raw.tif")
+NDVI_raw <- rast("./covariates_raw/NDVI_raw.tif")
+
+DEM <- resample(DEM_raw, depth, method = "bilinear")
+DEM <- crop(DEM, depth)
+NDWI <- resample(NDWI_raw, depth, method = "bilinear")
+NDWI <- crop(NDWI, depth)
+NDVI <- resample(NDVI_raw, depth, method = "bilinear")
+NDVI <- crop(NDVI, depth)
+
+writeRaster(DEM, "./covariates_raw/DEM.tif", overwrite=TRUE)
+writeRaster(NDWI, "./covariates_raw/NDWI.tif", overwrite=TRUE)
+writeRaster(NDVI, "./covariates_raw/NDVI.tif", overwrite=TRUE)
+
+rm(list = ls(all.names = TRUE))
+```
+
+## Prepare climate data
+### Import and prepare the aridity index
+
+The first step was to download the average temperature (BIO01), the precipitation sum (BIO12), and the water balance. This last layer is computed from the sum of precipitation from the same observation window (Mars - August) and the same time scale (1970 - 2000). The data set comes from *WorldClim 2.1* from @fick_worldclim_2017, and has been downloaded towards the `worldclim_country` command from *geodata package* [@robert_j_hijmans_cre_aut_marcia_barbosa_ctb_aniruddha_ghosh_ctb_alex_mandel_ctb_geodata_2021]. The data are selected for the *2.1* version at a 0.5-minute (30-second) scale or 1 km, and the difference between precipitation and PET is computed to produce the water balance layer.
+
+```{r temp API, eval = FALSE}
+# 03 Download and compute the present-climate data ##############################
+# 03.1 Download the present WolrdClim  =========================================
+temp <- worldclim_country("Iraq",var="tavg", res=0.5, "./01 - Soil Indexes/Iprod/WolrdClim.tif", version="2.1")
+prec <- worldclim_country("Iraq",var="prec", res=0.5, "./01 - Soil Indexes/Iprod/WolrdClim.tif", version="2.1")
+
+# 03.2 Resize the present WolrdClim temperature ================================
+temp_mean <- mean(temp)
+BIO01 <- project(temp_mean, "EPSG:32638")
+BIO01 <-resample(BIO01, depth, method = "bilinear") #Careful to implement "near" option for classification maps
+BIO01 <-crop(BIO01, depth)
+terra::writeRaster(BIO01, "./01 - Soil Indexes/Palaeosol/WorldClim_BIO01.tif", overwrite=T)
+plot(BIO01)
+```
+
+```{r temp hide API, echo = FALSE}
+raster_final <- rast(file.path (save_dir, "01 - Soil Indexes/Palaeosol/WorldClim_BIO01.tif"))
+plot(raster_final, main = "Temperature average (1970 - 2000) [°C]")
+```
+
+```{r prec API, eval = FALSE}
+# 03.3 Resize the present WolrdClim precipitation full =========================
+prec_sum <- sum(prec)
+BIO12 <- project(prec_sum, "EPSG:32638")
+BIO12 <-resample(BIO12, depth, method = "bilinear") #Careful to implement "near" option for classification maps
+BIO12 <-crop(BIO12, depth)
+terra::writeRaster(BIO12, "./01 - Soil Indexes/Palaeosol/WorldClim_BIO12.tif", overwrite=T)
+plot(BIO12)
+```
+
+```{r prec hide map API, echo = FALSE}
+raster_final <- rast(file.path (save_dir, "01 - Soil Indexes/Palaeosol/WorldClim_BIO12.tif"))
+plot(raster_final, main = "Water sum precipitations (1970 - 2000) [mm day-1]")
+```
+
+The water balance is computed from as: \$ PREC - PET\$ from Mars to August as in @vogel_quantitative_2019.
+
+```{r water bal API, eval = FALSE}
+# 03.4 Compute the water balance  ==============================================
+
+# Compute PREC from Mars to August
+sub_stack <- prec[[3:8]]
+prec_sum <- sum(sub_stack)
+
+BIO12 <- project(prec_sum, "EPSG:32638")
+BIO12 <-resample(BIO12, depth, method = "bilinear") #Careful to implement "near" option for classification maps
+BIO12 <-crop(BIO12, depth)
+
+# Load PET
+pet_raw <- rast("./covariates_raw/PET_raw.tif")
+pet <- resample(pet_raw, depth, method = "bilinear")
+pet <- crop(pet, depth)
+
+# Compute water balance
+water_balance <- BIO12 - pet
+terra::writeRaster(water_balance, "./01 - Soil Indexes/Iprod/Water_balance.tif", overwrite=T)
+plot(water_balance)
+```
+
+```{r wat balance hide map API, echo = FALSE}
+raster_final <- rast(file.path (save_dir,  "01 - Soil Indexes/Iprod/Water_balance.tif"))
+plot(raster_final, main = "Water balance from Mars to August (1970 - 2000) [mm day-1]")
+```
+
+The results show a global negative water balance, which is common in semi-arid climates. The gradient mainly follows elevation, with higher precipitation in the north-eastern Zagros Mountains, while the western Tigris plain has more negative water balance values.
+
+### CHELSA present data
+
+For palaeosol mapping, we need past data on climatic conditions that are still comparable with current observations. We chose *CHELSA tace 21k* [@karger_chelsa-trace21k_2023] for its fine resolution in time (100-year slices) and in space (1 km). We used the *pastclim* package [@leonardi_pastclim_2023] to download and compute the time steps for the *CHELSA trace 21k* data at a 0.5-minute scale, from version *1.0*. We first selected the time slice for the present day (**0** = 1900 - 1999 A.D.) and extracted all 19 bio-variables, then rescaled them for the AOI.
+
+```{r Chelsa present API, eval = FALSE}
+# 03.5 Download the present CHELSA  ===========================================
+help("CHELSA_trace21k_1.0")
+
+get_vars_for_dataset(dataset = "CHELSA_trace21k_1.0_0.5m_vsi")
+dir.create("./01 - Soil Indexes/Palaeosol/CHELSA_PRESENT")
+
+# Say yes "1" for including the test samples of pastclim
+set_data_path(path_to_nc = "./01 - Soil Indexes/Palaeosol/CHELSA_PRESENT")
+
+download_dataset(dataset = "CHELSA_trace21k_1.0_0.5m_vsi")
+get_time_bp_steps(dataset = "CHELSA_trace21k_1.0_0.5m_vsi")
+
+CHELSA_present <- region_slice(
+  time_bp = 0,
+  bio_variables = get_vars_for_dataset(dataset = "CHELSA_trace21k_1.0_0.5m_vsi"),
+  dataset = "CHELSA_trace21k_1.0_0.5m_vsi"
+)
+
+# 03.6 Resize the present CHELSA  ============================================
+CHELSA_present <- crop(CHELSA_present, grid)
+CHELSA_present <- project(CHELSA_present, "EPSG:32638")
+CHELSA_present <-resample(CHELSA_present, depth, method = "bilinear") #Careful to implement "near" option for classification maps
+CHELSA_present <-crop(CHELSA_present, depth)
+terra::writeRaster(CHELSA_present, "./Palaeosol/CHELSA_present.tif", overwrite=T)
+plot(CHELSA_present)
+```
+
+```{r chelsa modern hide map API, echo = FALSE}
+raster_final <- rast(file.path (save_dir, "01 - Soil Indexes/Palaeosol/CHELSA_present.tif"))
+plot(raster_final)
+```
+
+### CHELSA past
+
+Once the [variable selection](/05_Palaeosol.qmd#selection) from CHELSA has been made in the palaeosol model, we can extract the bio-variables for each time slice. The different time slices are as follows:
+
+-   later part of the Early Bronze Age (EBA): 4,5 - 4,0 ka; 2,600 - 2,001 B.C.
+-   Middle Bronze Age (MBA): 4,0 - 3,5 ka; 2,000 - 1,501 B.C.
+-   Late Bronze Age (LBA): 3,5 - 3,0 ka; 1,500 - 1,001 B.C.
+-   Iron Age (IA): 3,0 - 2,3 ka; 1,000 - 301 B.C.
+
+```{r Chelsa past API, eval = FALSE}
+# 04 Download and compute past Climate CHELSA ##################################
+
+# 04.1 Download the past CHELSA  ===============================================
+dir.create("./01 - Soil Indexes/Palaeosol/CHELSA_PAST")
+
+# If a VIF selection is done
+# Select here the variables selected by the model in the training phase
+#bio_variables <- read.csv("./analysis/data/derived_data/01 - Soil Indexes/Palaeosol/model/vif_results.txt", sep="")
+#bio_variables <- bio_variables[-bio_variables$DEM,] #Remove the DEM layer
+
+# If no VIF selection
+bio_variables <- get_vars_for_dataset(dataset = "CHELSA_trace21k_1.0_0.5m_vsi")
+
+eras <- c("EBA", "MBA", "LBA", "IA")
+for (period in eras) {
+  dir.create(paste0("./01 - Soil Indexes/Palaeosol/CHELSA_PAST/",period))
+}
+
+# Time slot goes from 2,600 B.C. to 300 B.C. 
+time_period <- list(EBA = c(-4500, -4000), MBA = c(-3900, -3500),
+                    LBA = c(-3400, -2900), IA = c(-2800, -2300)
+)
+
+# 04.2 Download variables for the palaeosol ====================================
+
+for (variable in bio_variables) {
+  cli_text("Running {.val {variable}} : ({length(bio_variables)} layers)")
+  cli_progress_bar(
+    format = "Running CHELSA {.val {period}} {cli::pb_bar} {cli::pb_percent} [{cli::pb_current}/{cli::pb_total}] | \ ETA: {cli::pb_eta} - Time elapsed: {cli::pb_elapsed_clock}",
+    total = 4, clear = FALSE)
+  for (period in eras) {
+    x <- region_series(
+      time_bp = list(min = min(time_period[[period]]), max = max(time_period[[period]])),
+      bio_variables = variable,
+      dataset = "CHELSA_trace21k_1.0_0.5m_vsi"
+    )
+    x <- crop(x, grid)
+    x <- rast(x)
+    x <- mean(x, na.rm = TRUE)
+    x <- project(x, "EPSG:32638")
+    x <- resample(x, depth, method = "bilinear") #Careful to implement "near" option for classification maps
+    x <- crop(x, depth)
+    writeRaster(x, paste0("./01 - Soil Indexes/Palaeosol/CHELSA_PAST/",period, "/",variable, ".tif" ), overwrite=T)
+    cli_progress_update()
+  }
+  cli_progress_done()
+  cat("\n")
+}
+```
+
+```         
+Running "bio01" : (19 layers)
+Running CHELSA "IA" ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [4/4] |  ETA:  0s - Time elapsed: 00:00:22.8
+
+Running "bio02" : (19 layers)
+Running CHELSA "IA" ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [4/4] |  ETA:  0s - Time elapsed: 00:00:18.2
+
+Running "bio03" : (19 layers)
+Running CHELSA "IA" ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [4/4] |  ETA:  0s - Time elapsed: 00:00:33.3
+
+Running "bio04" : (19 layers)
+Running CHELSA "IA" ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [4/4] |  ETA:  0s - Time elapsed: 00:00:35.1
+
+Running "bio05" : (19 layers)
+Running CHELSA "IA" ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [4/4] |  ETA:  0s - Time elapsed: 00:00:19.1
+
+Running "bio06" : (19 layers)
+Running CHELSA "IA" ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [4/4] |  ETA:  0s - Time elapsed: 00:00:19.1
+
+Running "bio07" : (19 layers)
+Running CHELSA "IA" ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [4/4] |  ETA:  0s - Time elapsed: 00:00:18.5
+
+Running "bio08" : (19 layers)
+Running CHELSA "IA" ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [4/4] |  ETA:  0s - Time elapsed: 00:00:21.2
+
+Running "bio09" : (19 layers)
+Running CHELSA "IA" ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [4/4] |  ETA:  0s - Time elapsed: 00:00:20.8
+
+Running "bio10" : (19 layers)
+Running CHELSA "IA" ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [4/4] |  ETA:  0s - Time elapsed: 00:00:20.2
+
+Running "bio11" : (19 layers)
+Running CHELSA "IA" ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [4/4] |  ETA:  0s - Time elapsed: 00:00:22.9
+
+Running "bio12" : (19 layers)
+Running CHELSA "IA" ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [4/4] |  ETA:  0s - Time elapsed: 00:00:20.9
+
+Running "bio13" : (19 layers)
+Running CHELSA "IA" ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [4/4] |  ETA:  0s - Time elapsed: 00:00:17.1
+
+Running "bio14" : (19 layers)
+Running CHELSA "IA" ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [4/4] |  ETA:  0s - Time elapsed: 00:00:17.4
+
+Running "bio15" : (19 layers)
+Running CHELSA "IA" ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [4/4] |  ETA:  0s - Time elapsed: 00:00:46.9
+
+Running "bio16" : (19 layers)
+Running CHELSA "IA" ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [4/4] |  ETA:  0s - Time elapsed: 00:00:19  
+
+Running "bio17" : (19 layers)
+Running CHELSA "IA" ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [4/4] |  ETA:  0s - Time elapsed: 00:00:16.2
+
+Running "bio18" : (19 layers)
+Running CHELSA "IA" ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [4/4] |  ETA:  0s - Time elapsed: 00:00:17.4
+
+Running "bio19" : (19 layers)
+Running CHELSA "IA" ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% [4/4] |  ETA:  0s - Time elapsed: 00:00:18.8
+```
+
+```{r Chelsa past merge API, eval = FALSE}
+# 04.3 Combine all the bio variables in a raster ===============================
+
+for (period in eras) {
+  list <- list.files(paste0("./01 - Soil Indexes/Palaeosol/CHELSA_PAST/",period, "/"), full.names=T)
+  r <- rast(list)
+  names(r) <- get_vars_for_dataset(dataset = "CHELSA_trace21k_1.0_0.5m_vsi")
+  writeRaster(r, paste0("./01 - Soil Indexes/Palaeosol/CHELSA_PAST/cov_", period,".tif"))
+}
+```
+
+
+## SAGA GIS process
+
+For all derived products from the DEM, we compute them with *SAGA GIS 9.9.1* [@conrad_system_2015]. We performed analyses of slope, Aspect, topographic position index (TPI), topographic wetness index (TWI), and the Multiresolution Index of Valley Bottom Flatness (MRVBF). We filled the DEM using the Wang and Liu method and applied a filter to smooth the DEM.
+
+```         
+[2025-08-26/19:38:36] [Fill Sinks (Wang & Liu)] Execution started...
+__________
+[Fill Sinks (Wang & Liu)] Parameters:
+Grid System: 24.998458; 3170x 2329y; 262890.038674x 4067491.089629y
+DEM: DEM
+Filled DEM: Filled DEM
+Flow Directions: Flow Directions
+Watershed Basins: Watershed Basins
+Minimum Slope [Degree]: 0.1
+
+__________
+total execution time: 10000 milliseconds (10s)
+
+[2025-08-26/19:38:46] [Fill Sinks (Wang & Liu)] Execution succeeded (10s)
+
+
+[2025-08-26/19:40:31] [Simple Filter] Execution started...
+__________
+[Simple Filter] Parameters:
+Grid System: 24.998458; 3170x 2329y; 262890.038674x 4067491.089629y
+Grid: DEM
+Filtered Grid: Filtered Grid
+Filter: Smooth
+Kernel Type: Square
+Radius: 3
+
+__________
+total execution time: 4000 milliseconds (04s)
+
+[2025-08-26/19:40:35] [Simple Filter] Execution succeeded (04s)
+
+                                                                                                                                                                                                        
+[2025-08-26/19:42:35] [Slope, Aspect, Curvature] Execution started...
+__________
+[Slope, Aspect, Curvature] Parameters:
+Grid System: 24.998458; 3170x 2329y; 262890.038674x 4067491.089629y
+Elevation: DEM [Smoothed]
+Slope: Slope
+Aspect: Aspect
+Northness: <not set>
+Eastness: <not set>
+General Curvature: <not set>
+Profile Curvature: <not set>
+Plan Curvature: <not set>
+Tangential Curvature: <not set>
+Longitudinal Curvature: <not set>
+Cross-Sectional Curvature: <not set>
+Minimal Curvature: <not set>
+Maximal Curvature: <not set>
+Total Curvature: <not set>
+Flow Line Curvature: <not set>
+Method: 9 parameter 2nd order polynom (Zevenbergen & Thorne 1987)
+Unit: radians
+Unit: radians
+
+__________
+total execution time: 0 milliseconds (less than 1 millisecond)
+
+[2025-08-26/19:42:35] [Slope, Aspect, Curvature] Execution succeeded (less than 1 millisecond)
+
+                                                                                                                                                                                                        
+[2025-08-26/19:43:28] [Multiresolution Index of Valley Bottom Flatness (MRVBF)] Execution started...
+__________
+[Multiresolution Index of Valley Bottom Flatness (MRVBF)] Parameters:
+Grid System: 24.998458; 3170x 2329y; 262890.038674x 4067491.089629y
+Elevation: DEM [Smoothed]
+MRVBF: MRVBF
+MRRTF: MRRTF
+Initial Threshold for Slope: 16
+Threshold for Elevation Percentile (Lowness): 0.4
+Threshold for Elevation Percentile (Upness): 0.35
+Shape Parameter for Slope: 4
+Shape Parameter for Elevation Percentile: 3
+Update Views: true
+Classify: false
+Maximum Resolution (Percentage): 100
+
+step: 1, resolution: 25.00, threshold slope 16.00
+step: 2, resolution: 25.00, threshold slope 8.00
+step: 3, resolution: 75.00, threshold slope 4.00
+step: 4, resolution: 224.99, threshold slope 2.00
+step: 5, resolution: 674.96, threshold slope 1.00
+step: 6, resolution: 2024.88, threshold slope 0.50
+step: 7, resolution: 6074.63, threshold slope 0.25
+step: 8, resolution: 18223.88, threshold slope 0.12
+step: 9, resolution: 54671.63, threshold slope 0.06
+step: 10, resolution: 164014.89, threshold slope 0.03
+__________
+total execution time: 118000 milliseconds (01m 58s)
+
+[2025-08-26/19:45:27] [Multiresolution Index of Valley Bottom Flatness (MRVBF)] Execution succeeded (01m 58s)
+
+                                                                                                                                                                                                        
+[2025-08-26/19:46:16] [Topographic Position Index (TPI)] Execution started...
+__________
+[Topographic Position Index (TPI)] Parameters:
+Grid System: 24.998458; 3170x 2329y; 262890.038674x 4067491.089629y
+Elevation: DEM [Smoothed]
+Topographic Position Index: Topographic Position Index
+Standardize: false
+Scale: 0; 100
+Weighting Function: no distance weighting
+
+__________
+total execution time: 4000 milliseconds (04s)
+
+[2025-08-26/19:46:20] [Topographic Position Index (TPI)] Execution succeeded (04s)
+
+                                                                                                                                                                     
+[2025-08-26/19:50:01] [Topographic Wetness Index (One Step)] Execution started...
+__________
+[Topographic Wetness Index (One Step)] Parameters:
+Elevation: DEM [Smoothed]
+Topographic Wetness Index: Topographic Wetness Index
+Flow Distribution: Multiple Flow Direction
+
+__________
+[Sink Removal] Parameters:
+Grid System: 24.998458; 3170x 2329y; 262890.038674x 4067491.089629y
+DEM: DEM [Smoothed]
+Sink Route: <not set>
+Preprocessed DEM: Preprocessed DEM
+Method: Fill Sinks
+Threshold: false
+Epsilon: 0.001
+
+number of processed sinks: 1424
+[Sink Removal] execution time: 28s
+__________
+[Flow Accumulation (Top-Down)] Parameters:
+Grid System: 24.998458; 3170x 2329y; 262890.038674x 4067491.089629y
+Elevation: DEM [Smoothed] [no sinks]
+Sink Routes: <not set>
+Weights: <not set>
+Flow Accumulation: Flow Accumulation
+Input for Mean over Catchment: <not set>
+Material for Accumulation: <not set>
+Step: 1
+Flow Accumulation Unit: cell area
+Flow Path Length: <not set>
+Channel Direction: <not set>
+Method: Multiple Flow Direction
+Thresholded Linear Flow: false
+Convergence: 1.1
+Contour Length: false
+
+[Flow Accumulation (Top-Down)] execution time: 12s
+__________
+[Flow Width and Specific Catchment Area] Parameters:
+Grid System: 24.998458; 3170x 2329y; 262890.038674x 4067491.089629y
+Elevation: DEM [Smoothed] [no sinks]
+Flow Width: Flow Width
+Total Catchment Area (TCA): Flow Accumulation
+Specific Catchment Area (SCA): Specific Catchment Area (SCA)
+Coordinate Unit: meter
+Method: Aspect
+
+[Flow Width and Specific Catchment Area] execution time: less than 1 millisecond
+__________
+[Slope, Aspect, Curvature] Parameters:
+Grid System: 24.998458; 3170x 2329y; 262890.038674x 4067491.089629y
+Elevation: DEM [Smoothed] [no sinks]
+Slope: Slope
+Aspect: <not set>
+Northness: <not set>
+Eastness: <not set>
+General Curvature: <not set>
+Profile Curvature: <not set>
+Plan Curvature: <not set>
+Tangential Curvature: <not set>
+Longitudinal Curvature: <not set>
+Cross-Sectional Curvature: <not set>
+Minimal Curvature: <not set>
+Maximal Curvature: <not set>
+Total Curvature: <not set>
+Flow Line Curvature: <not set>
+Method: 9 parameter 2nd order polynom (Zevenbergen & Thorne 1987)
+Unit: radians
+Unit: radians
+
+[Slope, Aspect, Curvature] execution time: 01s
+__________
+[Topographic Wetness Index] Parameters:
+Grid System: 24.998458; 3170x 2329y; 262890.038674x 4067491.089629y
+Slope: Slope
+Catchment Area: Specific Catchment Area (SCA)
+Transmissivity: <not set>
+Topographic Wetness Index: Topographic Wetness Index
+Area Conversion: no conversion (areas already given as specific catchment area)
+Method (TWI): Standard
+
+[Topographic Wetness Index] execution time: 01s
+__________
+total execution time: 42000 milliseconds (42s)
+
+[2025-08-26/19:50:43] [Topographic Wetness Index (One Step)] Execution succeeded (42s)
+```
