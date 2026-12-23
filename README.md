@@ -9,7 +9,7 @@ MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.or
 [![License: CC BY-SA
 4.0](https://img.shields.io/badge/License-CC_BY--SA_4.0-lightgrey.svg)](https://creativecommons.org/licenses/by-sa/4.0/)
 [![DOI](https://fdat.uni-tuebingen.de/badge/DOI/10.57754/FDAT.1sjzf-yvj16.svg)](https://doi.org/10.57754/FDAT.1sjzf-yvj16)
-[![SWH](https://archive.softwareheritage.org/badge/swh:1:dir:d682218d6566666f9095fc1f59aa599fac2f1579/.png)](https://archive.softwareheritage.org/swh:1:dir:d682218d6566666f9095fc1f59aa599fac2f1579;origin=https://github.com/mathias-bellat/Soil-Quality-APM;visit=swh:1:snp:1058902242f4369eca6558702fd6cfe85c09507b;anchor=swh:1:rev:80f701f5410dc8ea3d3f67159904897ab54602e2)
+[![SWH](https://archive.softwareheritage.org/badge/swh:1:dir:3f28c78a085885fff4c4425c7dccd2b45887880e/)](https://archive.softwareheritage.org/swh:1:dir:3f28c78a085885fff4c4425c7dccd2b45887880e;origin=https://github.com/mathias-bellat/Soil-Quality-APM;visit=swh:1:snp:1058902242f4369eca6558702fd6cfe85c09507b;anchor=swh:1:rev:752ccc2df992b15cbabb4c8493b83584d8d33dc4)
 
 This repository contains the data and code for our paper:
 
